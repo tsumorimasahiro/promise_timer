@@ -1,0 +1,106 @@
+{
+  "complete": true,
+  "app_id": "6760613210",
+  "version": "1.08",
+  "version_id": "457b59f8-2de5-4e76-9f0b-e39bed5c0032",
+  "library_id": "6760613210",
+  "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+  "locale_ids": {
+    "ja": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c"
+  },
+  "limits": {
+    "APP_SCREENSHOT": 10
+  },
+  "version_state": "PREPARE_FOR_SUBMISSION",
+  "assets": [
+    {
+      "id": "70800019-2f6c-855a-8026-6863e6407d37",
+      "type": "appAssetLibraryImages",
+      "sha256": "73577a24a560b9e29daaa7002a6cf82d2e0b13fad4354e739f0ba227d4c12e4d",
+      "locale": "ja",
+      "placement_type": "APP_SCREENSHOT",
+      "state": "PREPARE_FOR_SUBMISSION"
+    },
+    {
+      "id": "43000019-2f6c-855a-8026-4491d112ff0b",
+      "type": "appAssetLibraryImages",
+      "sha256": "ecaf8744dddfd0d8f353f16fcc1c72431362fe83d26e2b8568fe4e42c7191408",
+      "locale": "ja",
+      "placement_type": "APP_SCREENSHOT",
+      "state": "PREPARE_FOR_SUBMISSION"
+    },
+    {
+      "id": "a5800019-2f6c-855a-8031-f2ab298fc525",
+      "type": "appAssetLibraryImages",
+      "sha256": "ff180732549cfde0bf2b48cf9ba3187c605588d4c2ef0c9f6d1df17c75dd8653",
+      "locale": "ja",
+      "placement_type": "APP_SCREENSHOT",
+      "state": "PREPARE_FOR_SUBMISSION"
+    },
+    {
+      "id": "fc000019-2f6c-855a-800f-26fe112e8bb2",
+      "type": "appAssetLibraryImages",
+      "sha256": "49bd7f9be2d6ba17fcf610a140cf86b404798a4be04726a5dcfa0b47f5a3cb58",
+      "locale": "ja",
+      "placement_type": "APP_SCREENSHOT",
+      "state": "PREPARE_FOR_SUBMISSION"
+    },
+    {
+      "id": "57000019-2f6c-855a-803d-8a2844909926",
+      "type": "appAssetLibraryImages",
+      "sha256": "771c1fd8c7dd332a76a55ddcc854a1c6f101455e86ffc530533e9147c334dbe1",
+      "locale": "ja",
+      "placement_type": "APP_SCREENSHOT",
+      "state": "PREPARE_FOR_SUBMISSION"
+    },
+    {
+      "id": "c5800019-2f6c-855a-8006-f65c35abfd74",
+      "type": "appAssetLibraryImages",
+      "sha256": "eceda938ba7084c01f8035be7df089a26b8f3bf4b0cf3bf5b4bafac27c2357bb",
+      "locale": "ja",
+      "placement_type": "APP_SCREENSHOT",
+      "state": "PREPARE_FOR_SUBMISSION"
+    }
+  ],
+  "placements": [
+    {
+      "id": "38400019-2f6c-855a-8f1b-d64446ceac28",
+      "locale_id": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c",
+      "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+      "asset_id": "70800019-2f6c-855a-8026-6863e6407d37"
+    },
+    {
+      "id": "45400019-2f6c-855a-8f1f-8909618613f8",
+      "locale_id": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c",
+      "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+      "asset_id": "43000019-2f6c-855a-8026-4491d112ff0b"
+    },
+    {
+      "id": "c9c00019-2f6c-855a-8f35-6f4fed5464b3",
+      "locale_id": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c",
+      "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+      "asset_id": "a5800019-2f6c-855a-8031-f2ab298fc525"
+    },
+    {
+      "id": "41400019-2f6c-855a-8f00-300c93430592",
+      "locale_id": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c",
+      "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+      "asset_id": "fc000019-2f6c-855a-800f-26fe112e8bb2"
+    },
+    {
+      "id": "64c00019-2f6c-855a-8f2f-1f908bb8e6b6",
+      "locale_id": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c",
+      "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+      "asset_id": "57000019-2f6c-855a-803d-8a2844909926"
+    },
+    {
+      "id": "4d400019-2f6c-855a-8f1a-954529b42f03",
+      "locale_id": "3bc71d28-f0ed-4462-ac89-0f0f77c5975c",
+      "placement_group": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
+      "asset_id": "c5800019-2f6c-855a-8006-f65c35abfd74"
+    }
+  ],
+  "extra_items": [],
+  "review_note": "Screenshot and preview placements are reviewed with their App Store version; submit the parent version.",
+  "state_file": ".build/asc-media/108-pass2.json"
+}

@@ -118,7 +118,8 @@ private struct PochiCompanionWidgetView: View {
                             Image(systemName: "play.fill").font(.system(size: 9))
                             Text(entry.activePresetID != nil ? NSLocalizedString("筋トレに戻る", comment: "") : target(preset))
                                 .font(pochiPixelFont(12))
-                        }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 28)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        }.padding(.horizontal, 6).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 28)
                             .background(green, in: RoundedRectangle(cornerRadius: 8))
                     } else { emptyStart }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -141,8 +142,8 @@ private struct PochiCompanionWidgetView: View {
                                             .lineLimit(1).minimumScaleFactor(0.7)
                                         Text(entry.activePresetID == preset.id ? NSLocalizedString("筋トレに戻る", comment: "") : target(preset))
                                             .font(pochiPixelFont(10)).foregroundStyle(green)
-                                    }
-                                    Spacer(minLength: 0)
+                                            .lineLimit(1).minimumScaleFactor(0.7)
+                                    }.frame(maxWidth: .infinity, alignment: .leading)
                                     Image(systemName: "play.fill").font(.system(size: 10)).foregroundStyle(green)
                                 }.padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 38)
                                     .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))

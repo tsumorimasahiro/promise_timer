@@ -94,7 +94,7 @@ def load_files(args):
     for locale in args.locales.split(","):
         if locale not in LOCALES:
             raise MediaError(f"Unsupported locale: {locale}")
-        for filename in SCREENSHOTS:
+        for filename in args.screenshots.split(","):
             path = args.assets / locale / filename
             assets.append(make_file(path, locale, "APP_SCREENSHOT", png_metadata(path)))
     if not args.skip_preview and "ja" in args.locales.split(","):
@@ -564,6 +564,7 @@ def parser():
     result.add_argument("--config", type=Path, help="Same private API-key configuration as app_store_connect.py")
     result.add_argument("--assets", type=Path, default=DEFAULT_ASSETS)
     result.add_argument("--locales", default=",".join(LOCALES))
+    result.add_argument("--screenshots", default=",".join(SCREENSHOTS), help="Comma-separated screenshot filenames in each locale folder, in display order")
     result.add_argument("--preview", type=Path)
     result.add_argument("--video-manifest", type=Path, help="Inspected render-manifest.json containing the preview's SHA-256 and metadata")
     result.add_argument("--poster-timecode", default="00:00:03:00")

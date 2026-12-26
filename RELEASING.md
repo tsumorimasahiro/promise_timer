@@ -4,7 +4,7 @@ Use the official App Store Connect API for future releases, as requested on 2026
 
 ## Latest App Review submission
 
-Version **1.07 (70)** was submitted with the five approved sky-background Japanese iPhone screenshots on 2026-11-18 JST. Apple confirmed `WAITING_FOR_REVIEW`; release after approval remains automatic. Submission, media verification, source-hash verification and metadata are in `Design/AppStore/2026-11-18/release/`. The uploaded build already matched all current app/widget source hashes, so it was reused. Other locale/device media and previews were preserved.
+Version **1.08 (72)** was submitted on 2026-12-27 JST with six framed Japanese iPhone screenshots. Apple confirmed `WAITING_FOR_REVIEW`; release after approval remains automatic. It adds a review link in Settings, adjusts the review prompt timing, updates the Japanese name and keywords, and fixes truncated widget labels. Build 71 was replaced before submission. Receipts are in `Design/AppStore/2026-12-26/release/`. The app preview, iPad and other-language media were preserved. The previous submission, 1.07 (70), is recorded in `Design/AppStore/2026-11-18/release/`.
 
 After a successful review submission, commit and normally push the matching app source, required release assets and safe receipts to the existing GitHub branch, then verify the remote commit. Exclude private credentials, build products and unrelated changes. This is the user’s standing release instruction; no additional confirmation is needed.
 
@@ -93,7 +93,7 @@ The live API on 2026-11-11 returned placement state `ACTIVE`, while the publishe
 
 ## Owner-only TestFlight
 
-Latest delivered build: **1.07 (70)**, fixing native-ad asset containment and registration timing with content-sized layout. Apple confirmed `VALID` and owner-only `IN_BETA_TESTING` on 2026-11-18 (JST). Receipt: `Design/NativeAdBoundsReview/testflight-70.json`. Earlier build receipts remain in their review folders. The examples below retain the previous build 67 for historical context; use explicit current version/build arguments for each new upload and distribution.
+Latest delivered build: **1.08 (72)**. Apple confirmed `VALID` and owner-only `IN_BETA_TESTING` on 2026-12-27 (JST). Receipt: `Design/AppStore/2026-12-26/release/testflight-72.json`. Earlier build receipts remain in their review folders. The examples below retain the previous build 67 for historical context; use explicit current version/build arguments for each new upload and distribution.
 
 The signed 1.07 (67) archive contains the retention and purchase-preview changes.
 `testflight_owner.py` verifies this app and requires the sole App Store Connect user to be the account holder. It creates/reuses an internal `Owner only` group with no public link and no automatic distribution. Tester lookup is scoped to this app (Apple can return separate tester records for the same email across apps). It refuses other recipients rather than removing them.

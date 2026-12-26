@@ -63,6 +63,10 @@ struct SettingsView: View {
                     }
 
                     settingsSection("サポート") {
+                        Link(destination: URL(string: "https://apps.apple.com/app/id6760613210?action=write-review")!) {
+                            settingRow(icon: .heart, title: "レビューで応援", detail: "App Storeで感想を書く", trailing: "開く")
+                        }
+                        .buttonStyle(.plain)
                         Link(destination: URL(string: "https://github.com/tsumorimasahiro/promise_timer/blob/main/privacy_policy.txt")!) {
                             settingRow(icon: .leaf, title: "プライバシーポリシー", detail: "データの取り扱いについて", trailing: "開く")
                         }

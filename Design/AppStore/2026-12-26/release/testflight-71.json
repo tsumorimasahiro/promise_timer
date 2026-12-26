@@ -1,0 +1,16 @@
+{
+  "app": "6760613210",
+  "group": "f2a0cdbc-8d18-4680-b6bf-9e05f557db4a",
+  "groupName": "Owner only",
+  "testerCount": 1,
+  "internal": true,
+  "publicLinkEnabled": false,
+  "version": "1.08",
+  "build": "71",
+  "buildID": "4fdcd0cc-1235-41a1-adeb-83fdead5448a",
+  "betaDetail": {
+    "autoNotifyEnabled": true,
+    "internalBuildState": "IN_BETA_TESTING",
+    "externalBuildState": "READY_FOR_BETA_SUBMISSION"
+  }
+}

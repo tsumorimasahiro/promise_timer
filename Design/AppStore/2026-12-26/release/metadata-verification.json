@@ -1,0 +1,21 @@
+{
+  "version": "1.08",
+  "state": "PREPARE_FOR_SUBMISSION",
+  "releaseType": "AFTER_APPROVAL",
+  "names": {
+    "zh-Hans": "和波奇一起健身",
+    "ko": "포치랑 운동",
+    "zh-Hant": "和波奇一起健身",
+    "ja": "ぽちと筋トレ - かわいい犬と宅トレ習慣",
+    "en-US": "Workout with Pochi"
+  },
+  "keywords": {
+    "ja": "自重,プランク,腹筋,スクワット,腕立て伏せ,タイマー,トレーニング,運動,フィットネス,ウィジェット,初心者,ダイエット,柴犬,育成,ペット,継続,自宅,体幹",
+    "zh-Hans": "健身,力量,训练,记录,平板支撑,深蹲,俯卧撑,卷腹,计时器,小狗,像素,运动,小组件,居家",
+    "ko": "운동,근력,홈트,기록,플랭크,스쿼트,복근,타이머,강아지,픽셀,위젯,팔굽혀펴기",
+    "zh-Hant": "健身,肌力,訓練,記錄,棒式,深蹲,伏地挺身,捲腹,計時器,小狗,像素,運動,小工具,居家",
+    "en-US": "workout,fitness,strength,plank,pushup,squat,crunch,reps,timer,log,tracker,dog,pixel,exercise,widget"
+  },
+  "otherKeywordsUnchanged": true,
+  "live107": "READY_FOR_DISTRIBUTION"
+}

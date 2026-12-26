@@ -3,7 +3,13 @@ let day: TimeInterval = 86400
 let now = Date(timeIntervalSince1970: 1_700_000_000)
 var policy = WorkoutPromptPolicy()
 precondition(policy.nextPrompt(at: now, isPremium: false) == nil)
-for i in 0..<5 { policy.recordCompletion(id: "\(i)", at: now.addingTimeInterval(Double(i) * day), calendar: .current) }
+for i in 0..<2 { policy.recordCompletion(id: "\(i)", at: now.addingTimeInterval(Double(i) * day), calendar: .current) }
+// Two days are not enough without a third saved workout.
+precondition(policy.nextPrompt(at: now + 1 * day, isPremium: false) == nil)
+policy.recordCompletion(id: "2", at: now + 1 * day, calendar: .current)
+precondition(policy.trainingDays.count == 2)
+precondition(policy.nextPrompt(at: now + 1 * day, isPremium: false) == .review)
+for i in 3..<5 { policy.recordCompletion(id: "\(i)", at: now.addingTimeInterval(Double(i) * day), calendar: .current) }
 precondition(policy.nextPrompt(at: now + 5 * day, isPremium: false) == .review)
 precondition(policy.nextPrompt(at: now + 5 * day, isPremium: true) == .review)
 policy.recordCompletion(id: "4", at: now, calendar: .current)

@@ -22,7 +22,7 @@ struct WorkoutPromptPolicy: Codable {
     func nextPrompt(at date: Date, isPremium: Bool) -> Prompt? {
         let day: TimeInterval = 86_400
         guard lastPromptAt.map({ date.timeIntervalSince($0) >= 7 * day }) ?? true else { return nil }
-        if completions >= 5, trainingDays.count >= 3,
+        if completions >= 3, trainingDays.count >= 2,
            lastReviewAt.map({ date.timeIntervalSince($0) >= 180 * day }) ?? true { return .review }
         if !isPremium, completions - premiumCompletionCount >= 10, trainingDays.count >= 3,
            lastPremiumAt.map({ date.timeIntervalSince($0) >= 30 * day }) ?? true { return .premium }
