@@ -7,7 +7,6 @@ import Combine
     private var writable = true
     static let archiveKey = "pochiStrengthProgress.v1"
     static let daysKey = "pochiStrengthDays"
-    static let appearanceKey = "pochiMuscleAppearance"
 
     init(defaults: UserDefaults) {
         self.defaults = defaults

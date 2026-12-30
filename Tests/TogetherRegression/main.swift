@@ -105,3 +105,18 @@ let combinedReps = repeatedReps.recording(in: repOnly, at: untimedNow, calendar:
 precondition(combinedReps[0].durationSeconds == nil && combinedReps[0].workouts.count == 2)
 precondition(untimed.recording(in: combinedReps, at: untimedNow, calendar: calendar, values: [10], recordsDuration: false) == combinedReps)
 print("PASS: repetition workouts save reps without a duration, including repeated sessions and retry")
+
+do {
+    let begin = Date(timeIntervalSince1970: 1_800_000_000)
+    let plank = HabitPreset(id: "strength.plank", title: "プランク", iconName: "plank", tintName: .peach,
+                            workoutPlan: WorkoutPlan(mode: .timed, target: 30, sets: 1))
+    var set = PochiTogetherSession(preset: plank, now: begin)
+    precondition(!PochiWorkoutEffort.isHard(set, at: begin.addingTimeInterval(17)))
+    precondition(PochiWorkoutEffort.isHard(set, at: begin.addingTimeInterval(19)))
+    set.pause(at: begin.addingTimeInterval(19))
+    precondition(!PochiWorkoutEffort.isHard(set, at: begin.addingTimeInterval(25)), "No sweat while resting")
+    precondition(PochiWorkoutEffort.paws(remaining: 30, target: 30) == 10)
+    precondition(PochiWorkoutEffort.paws(remaining: 15, target: 30) == 5)
+    precondition(PochiWorkoutEffort.paws(remaining: 1, target: 30) == 1 && PochiWorkoutEffort.paws(remaining: 0, target: 30) == 0)
+    print("PASS: late effort and paw gauge")
+}

@@ -108,7 +108,6 @@ struct WorkoutSelectionPanel: View {
     var lastCompleted: HabitPreset? = nil
     var showNativeAd = false
     var onViewRecords: () -> Void = {}
-    @State private var showingReminder = false
     var onShare: (() -> Void)? = nil
     let onStart: (HabitPreset) -> Void
     let onEdit: (HabitPreset) -> Void
@@ -129,16 +128,15 @@ struct WorkoutSelectionPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                let stage = PochiMuscleStage.earned(days: strengthDays)
-                if let next = stage.next {
+                if let next = PochiRoomTheme.next(days: strengthDays) {
                     HStack {
-                        Text(localizedFormat("次の姿まであと%lld日", next.requiredDays - strengthDays)).font(pochiPixelFont(.caption)).padding(.leading, 16)
+                        Text(localizedFormat("次の部屋まであと%lld日", next.requiredDays - strengthDays)).font(pochiPixelFont(.caption)).padding(.leading, 16)
                         Spacer(minLength: 0)
                     }
                     ProgressView(value: Double(strengthDays), total: Double(next.requiredDays)).tint(Color.grassDark)
                 } else {
                     HStack {
-                        Text("ぽちと最高の相棒になったよ！").font(pochiPixelFont(.caption)).padding(.leading, 16)
+                        Text("ぜんぶの部屋がひらいたよ！").font(pochiPixelFont(.caption)).padding(.leading, 16)
                         Spacer(minLength: 0)
                     }
                 }
@@ -275,73 +273,4 @@ struct WorkoutSelectionPanel: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-}
-
-
-struct WorkoutReminderSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var enabled = false
-    @State private var weekday = 4
-    @State private var time = Date()
-    @State private var status: String?
-    @State private var saving = false
-    private let identifier = "pochi.workout.weekly.v1"
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Toggle("筋トレのお知らせ", isOn: $enabled)
-                if enabled {
-                    Picker("曜日", selection: $weekday) {
-                        ForEach(1...7, id: \.self) { day in
-                            Text(localeAwareGregorianCalendar.weekdaySymbols[day - 1]).tag(day)
-                        }
-                    }
-                    DatePicker("時刻", selection: $time, displayedComponents: .hourAndMinute)
-                    Text("選んだ曜日に週1回お知らせします。いつでもオフにできます。")
-                        .font(pochiPixelFont(.caption))
-                }
-                if let status { Text(localizedText(status)).foregroundStyle(.secondary) }
-                Button("保存する") { Task { await save() } }.disabled(saving)
-            }
-            .pochiNavigationTitle("次の筋トレをお知らせ")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() } } }
-            .task {
-                let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
-                if let trigger = requests.first(where: { $0.identifier == identifier })?.trigger as? UNCalendarNotificationTrigger {
-                    enabled = true
-                    weekday = trigger.dateComponents.weekday ?? 4
-                    time = Calendar.current.date(bySettingHour: trigger.dateComponents.hour ?? 20,
-                        minute: trigger.dateComponents.minute ?? 0, second: 0, of: Date()) ?? Date()
-                }
-            }
-        }
-    }
-
-    @MainActor private func save() async {
-        saving = true
-        defer { saving = false }
-        let center = UNUserNotificationCenter.current()
-        guard enabled else {
-            center.removePendingNotificationRequests(withIdentifiers: [identifier])
-            center.removeDeliveredNotifications(withIdentifiers: [identifier])
-            dismiss()
-            return
-        }
-        do {
-            guard try await center.requestAuthorization(options: [.alert, .sound]) else {
-                status = "通知が許可されていません。iPhone・iPadの設定で通知を許可してください。"
-                return
-            }
-            let content = UNMutableNotificationContent()
-            content.title = localizedText("ぽちと、ひとつだけ筋トレしよう")
-            content.body = localizedText("今日は軽めでも大丈夫。あなたのペースで。")
-            content.sound = .default
-            var components = Calendar.current.dateComponents([.hour, .minute], from: time)
-            components.weekday = weekday
-            try await center.add(UNNotificationRequest(identifier: identifier, content: content,
-                trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)))
-            dismiss()
-        } catch { status = "お知らせを保存できませんでした。もう一度お試しください。" }
-    }
 }

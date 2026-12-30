@@ -12,14 +12,13 @@ struct PochiWidgetEntry: TimelineEntry {
     let breed: String
     let coat: String
     let pose: Int
-    let muscleStage: PochiMuscleStage
     let workouts: [HabitPreset]
     let activePresetID: String?
     var asset: String { "pochi-widget-\(breed)-\(coat)-\(pose)" }
 
     static func make(at date: Date, preview: Bool = false) -> Self {
         let storedBreed = widgetDefaults.string(forKey: "pochiBreed") ?? "shiba"
-        let breed = !preview && widgetDefaults.bool(forKey: "isSubscribed") && ["dalmatian", "pomeranian"].contains(storedBreed) ? storedBreed : "shiba"
+        let breed = !preview && (widgetDefaults.bool(forKey: "isSubscribed") || widgetDefaults.bool(forKey: PochiTesterAccess.key)) && ["dalmatian", "pomeranian"].contains(storedBreed) ? storedBreed : "shiba"
         let coatKey = breed == "shiba" ? "pochiCoat" : "pochiCoat.\(breed)"
         let storedCoat = widgetDefaults.string(forKey: coatKey) ?? "kinako"
         let coat = ["kinako", "milk", "black"].contains(storedCoat) ? storedCoat : "kinako"
@@ -32,8 +31,6 @@ struct PochiWidgetEntry: TimelineEntry {
         let pose = !preview && elapsed >= 0 && elapsed < 900 && [10, 12, 14].contains(reaction)
             ? reaction : night ? 6 : hour >= 20 ? 16 : [7, 12, 16][hour % 3]
         let rawName = widgetDefaults.string(forKey: "pochiName")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let earned = PochiMuscleStage.earned(days: widgetDefaults.integer(forKey: "pochiStrengthDays"))
-        let selection = widgetDefaults.object(forKey: "pochiMuscleAppearance") as? Int ?? -1
         let session = widgetDefaults.string(forKey: "pochiTogetherSession.v1")
             .flatMap { $0.data(using: .utf8) }
             .flatMap { try? JSONDecoder().decode(PochiTogetherSession.self, from: $0) }
@@ -45,7 +42,6 @@ struct PochiWidgetEntry: TimelineEntry {
             recentIDs: preview ? [] : widgetDefaults.stringArray(forKey: PochiWorkoutWidget.recentKey) ?? [], activeID: activeID)
         return Self(date: date, name: preview || rawName.isEmpty ? NSLocalizedString("ぽち", comment: "Default dog name") : rawName,
                     breed: breed, coat: coat, pose: preview ? 16 : pose,
-                    muscleStage: preview ? .puppy : .visible(selection: selection, earned: earned),
                     workouts: workouts, activePresetID: activeID)
     }
 }
@@ -87,17 +83,7 @@ private struct PochiCompanionWidgetView: View {
     private let ink = Color("PochiCocoa")
     private let green = Color("PochiGrassDark")
 
-    private var companionImage: Image {
-        guard entry.muscleStage != .puppy,
-              let breed = PochiBreed(rawValue: entry.breed),
-              let coat = PochiCoat(rawValue: entry.coat),
-              let base = PochiBreedSprites.atlas(for: breed) ?? UIImage(named: "pochiPixelAtlas")?.cgImage,
-              let motion = PochiMotionSprites.atlas(for: breed, base: base) else { return Image(entry.asset) }
-        let muscle = PochiMuscleSprites.atlas(base: motion, breed: breed, stage: entry.muscleStage)
-        let colored = coat.applying(to: muscle, breed: breed)
-        guard let frame = colored.cropping(to: CGRect(x: entry.pose % 4 * 32, y: entry.pose / 4 * 32, width: 32, height: 32)) else { return Image(entry.asset) }
-        return Image(uiImage: UIImage(cgImage: frame))
-    }
+    private var companionImage: Image { Image(entry.asset) }
 
     private var primaryURL: URL {
         entry.workouts.first.map { PochiWorkoutWidgetLink.preset($0.id).url } ?? PochiWorkoutWidgetLink.home.url

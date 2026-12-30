@@ -1,10 +1,14 @@
 import SwiftUI
 
 struct SettingsView: View {
+    let presets: [HabitPreset]
     @ObservedObject var subscriptionManager: SubscriptionManager
     @ObservedObject private var adPrivacy = AdPrivacyManager.shared
     @State private var showingPrivacyError = false
     @State private var showingReminder = false
+    @AppStorage(PochiStrengthStore.daysKey, store: appGroupDefaults) private var strengthDays = 0
+    @AppStorage(PochiRoomTheme.key, store: appGroupDefaults) private var savedTheme = PochiRoomTheme.home.rawValue
+    @AppStorage(PochiTesterAccess.key, store: appGroupDefaults) private var testerUnlock = false
     let onEditPochi: () -> Void
     @Environment(\.openURL) private var openURL
     @AppStorage(WorkoutSounds.enabledKey, store: WorkoutSounds.defaults) private var workoutSoundsEnabled = true
@@ -39,11 +43,24 @@ struct SettingsView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        NavigationLink { PochiRoomPage() } label: {
+                            settingRow(
+                                icon: .home,
+                                title: "部屋を変える",
+                                detail: LocalizedStringKey(PochiRoomTheme.current(saved: savedTheme, days: strengthDays, unlocked: testerUnlock).title),
+                                trailing: "選ぶ"
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
 
-                    Button("次の筋トレをお知らせ") { showingReminder = true }
-                        .frame(minHeight: 44)
-                        .sheet(isPresented: $showingReminder) { WorkoutReminderSheet() }
+                    settingsSection("お知らせ") {
+                        Button { showingReminder = true } label: {
+                            settingRow(icon: .record, title: "筋トレのお知らせ", detail: "種目ごとの時刻・曜日", trailing: "編集")
+                        }
+                        .buttonStyle(.plain)
+                        .sheet(isPresented: $showingReminder) { WorkoutReminderSheet(presets: presets) }
+                    }
 
                     settingsSection("サウンド") {
                         Toggle(isOn: $workoutSoundsEnabled) {

@@ -9,8 +9,8 @@ import ImageIO
         let source = CGImageSourceCreateWithURL(input as CFURL, nil)!
         let base = CGImageSourceCreateImageAtIndex(source, 0, nil)!
         let motion = PochiMotionSprites.atlas(for: .shiba, base: base)!
-        let atlas = PochiMuscleSprites.atlas(base: motion, breed: .shiba, stage: .puppy)
-        let sleep = atlas.cropping(to: CGRect(x: 32, y: 256, width: 32, height: 32))!
+        let atlas = PochiTrainingSprites.atlas(base: motion, breed: .shiba)
+        let sleep = atlas.cropping(to: CGRect(x: 32, y: 320, width: 32, height: 32))!
         let pixels = CGContext(data: nil, width: 32, height: 32, bitsPerComponent: 8, bytesPerRow: 128,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         pixels.draw(sleep, in: CGRect(x: 0, y: 0, width: 32, height: 32))

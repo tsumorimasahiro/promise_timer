@@ -12,7 +12,7 @@ for breed in PochiBreed.allCases {
     var results = Set<Data>()
     for coat in PochiCoat.allCases {
         let colored = coat.applying(to:atlas,breed:breed)
-        check(colored.width == 128 && colored.height == 256,"The complete 32-frame contract must survive coat selection")
+        check(colored.width == 128 && colored.height == atlas.height,"The complete frame contract must survive coat selection")
         let bytes = Array(colored.dataProvider!.data! as Data)
         check(bytes.count == original.count,"Coats cannot change raster size")
         for y in 0..<colored.height { for x in 0..<colored.width {

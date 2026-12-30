@@ -19,9 +19,9 @@ let empty = WorkoutWeekSummary(logs: [], now: date(17), calendar: calendar)
 precondition(empty.days == 0 && empty.repetitions == 0)
 let boundary = WorkoutWeekSummary(logs: logs, now: date(16, 0), calendar: calendar)
 precondition(boundary.days == 0 && boundary.previousDays == 1)
-precondition(PochiMuscleStage.earned(days: 2).next?.requiredDays == 3)
-precondition(PochiMuscleStage.earned(days: 3).next?.requiredDays == 7)
-precondition(PochiMuscleStage.earned(days: 30).next == nil)
+precondition(PochiRoomTheme.next(days: 0)?.requiredDays == 7)
+precondition(PochiRoomTheme.next(days: 7)?.requiredDays == 14)
+precondition(PochiRoomTheme.next(days: 49) == nil)
 print("Retention regression passed")
 
 let original = HabitPreset(id: "custom", title: "My workout", iconName: "star", tintName: .lavender,

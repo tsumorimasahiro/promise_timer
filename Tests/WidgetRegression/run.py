@@ -17,6 +17,9 @@ assert(PochiWidgetEntry.make(at: date(21)).pose == 16)
 assert(PochiWidgetEntry.make(at: date(12)).pose != 6)
 widgetDefaults.set("dalmatian", forKey: "pochiBreed")
 assert(PochiWidgetEntry.make(at: date(12)).breed == "shiba")
+widgetDefaults.set(true, forKey: PochiTesterAccess.key)
+assert(PochiWidgetEntry.make(at: date(12)).breed == "dalmatian")
+widgetDefaults.set(false, forKey: PochiTesterAccess.key)
 widgetDefaults.set(true, forKey: "isSubscribed")
 for breed in ["shiba", "dalmatian", "pomeranian"] {
     widgetDefaults.set(breed, forKey: "pochiBreed")
@@ -69,7 +72,7 @@ print("PASS: day/night, 9 breed-coat combinations, purchase fallback, invalid va
 '''
 out=root/'.build/WidgetRegression';out.mkdir(exist_ok=True)
 (out/'main.swift').write_text(source)
-dependencies = ['HabitModels.swift', 'PochiWorldModels.swift', 'PochiPromiseReaction.swift', 'PochiStrengthProgress.swift', 'PochiTogetherSession.swift', 'PochiWorkoutCatalog.swift', 'PochiWorkoutWidget.swift']
+dependencies = ['HabitModels.swift', 'PochiWorldModels.swift', 'PochiPromiseReaction.swift', 'PochiTesterAccess.swift','PochiStrengthProgress.swift', 'PochiTogetherSession.swift', 'PochiWorkoutCatalog.swift', 'PochiWorkoutWidget.swift']
 subprocess.run(['xcrun','swiftc','-module-cache-path',str(root/'.build/ModelTestCache'),*[str(root/'promise_timer'/file) for file in dependencies],str(out/'main.swift'),'-o',str(out/'run')],check=True)
 subprocess.run([str(out/'run')],check=True)
 for breed in ['shiba','dalmatian','pomeranian']:

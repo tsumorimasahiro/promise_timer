@@ -156,7 +156,7 @@ private struct PochiCoatPicker: View {
 }
 
 fileprivate let appGroupID = "group.com.tsumori.promise_timer"
-fileprivate let appGroupDefaults = UserDefaults(suiteName: appGroupID) ?? .standard
+let appGroupDefaults = UserDefaults(suiteName: appGroupID) ?? .standard
 
 extension HabitPreset {
     var tint: Color { tintName.color }
@@ -234,6 +234,11 @@ extension Color {
 }
 
 struct ContentView: View {
+    @StateObject private var alerts = WorkoutAlerts()
+    private func refreshAlerts() {
+        alerts.refresh(habitPresets.filter(PochiWorkoutCatalog.isWorkout), done: completedPresetIDsToday,
+                       name: displayPochiName(pochiName))
+    }
     @Environment(\.requestReview) private var requestReview
     @AppStorage("pochiTogetherSession.v1", store: appGroupDefaults) private var togetherSessionStorage = ""
     @AppStorage("habitLogsStore", store: appGroupDefaults) private var habitLogsStorage: String = ""
@@ -385,6 +390,7 @@ struct ContentView: View {
             .tabItem { Label("きろく", image: "pochi-tab-record") }.tag(1)
 
             SettingsView(
+                presets: habitPresets.filter(PochiWorkoutCatalog.isWorkout),
                 subscriptionManager: subscriptionManager,
                 onEditPochi: { showingPochiProfileEditor = true }
             )
@@ -415,7 +421,17 @@ struct ContentView: View {
         .onChange(of: habitLogsStorage) { _ in
             strengthStore.synchronize(logs: logs, now: Date(), calendar: calendar)
         }
-        .onChange(of: strengthStore.progress) { _ in WidgetCenter.shared.reloadAllTimelines() }
+        .environmentObject(alerts)
+        .onChange(of: alerts.rules) { _ in refreshAlerts() }
+        .onChange(of: habitLogsStorage) { _ in refreshAlerts() }
+        .onChange(of: habitPresets) { _ in refreshAlerts() }
+        .onChange(of: pochiName) { _ in refreshAlerts() }
+        .onChange(of: currentDate) { _ in refreshAlerts() }
+        .task {
+            await alerts.adoptWeeklyReminder()
+            refreshAlerts()
+        }
+        .task { await refreshTesterAccess() }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
             refreshCurrentDate()
         }
@@ -424,6 +440,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refreshCurrentDate()
+            refreshAlerts()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refreshCurrentDate()
@@ -680,6 +697,18 @@ struct ContentView: View {
     private func mergeDate(_ date: Date, withTimeFrom timeSource: Date) -> Date {
         let time = calendar.dateComponents([.hour, .minute, .second], from: timeSource)
         return calendar.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: time.second ?? 0, of: calendar.startOfDay(for: date)) ?? date
+    }
+
+    private func refreshTesterAccess() async {
+        var environment: String?
+        if case .verified(let transaction)? = try? await AppTransaction.shared {
+            environment = transaction.environment.rawValue
+        }
+        let opens = PochiTesterAccess.opens(environment: environment,
+                                            receiptName: Bundle.main.appStoreReceiptURL?.lastPathComponent)
+        guard appGroupDefaults.bool(forKey: PochiTesterAccess.key) != opens else { return }
+        appGroupDefaults.set(opens, forKey: PochiTesterAccess.key)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     @discardableResult
@@ -959,6 +988,7 @@ private struct PochiTodayCard: View {
     let onEdit: (HabitPreset) -> Void
     let onSceneReady: (PochiPixelRoomScene) -> Void
     @State private var scene: PochiPixelRoomScene?
+    @State private var showRoom = false
     @State private var confirmingDiscard = false
     @State private var saveFailed = false
     @State private var finished = false
@@ -987,6 +1017,9 @@ private struct PochiTodayCard: View {
                 HStack {
                     Text(localizedFormat("%@と筋トレ", pochiName)).font(pochiPixelFont(20)).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer()
+                    Button { showRoom = true } label: {
+                        PochiCompactActionLabel(title: localizedText("部屋"), icon: .home)
+                    }
                     Button(action: onCustomize) { PochiPixelGlyph(kind: .settings, color: .grassDark, size: 24) }
                         .frame(width: 44, height: 44).accessibilityLabel("プロフィール")
                 }
@@ -998,6 +1031,11 @@ private struct PochiTodayCard: View {
                     }
                     .frame(width: horizontal ? geometry.size.width * 0.4 : nil,
                            height: horizontal ? max(120, geometry.size.height - 60) : min(190, max(150, geometry.size.height * 0.32)))
+                    .overlay(alignment: horizontal ? .top : .topTrailing) {
+                        if let session = togetherSession, !session.awaitingNextSet {
+                            PochiWorkoutSign(session: session).padding(.trailing, horizontal ? 0 : 10)
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     Group {
                         if let session = togetherSession {
@@ -1019,6 +1057,7 @@ private struct PochiTodayCard: View {
             }.padding(.horizontal, 16).padding(.bottom, 8)
         }.background(Color.cream).foregroundStyle(Color.cocoa)
             .onReceive(timer) { now in
+                scene?.setHardEffort(togetherSession.map { PochiWorkoutEffort.isHard($0, at: now) } ?? false)
                 guard var session = togetherSession, session.preset.workoutPlan.mode == .timed,
                       !session.isPaused, !session.awaitingNextSet else { return }
                 let remaining = session.remaining(at: now)
@@ -1031,6 +1070,12 @@ private struct PochiTodayCard: View {
             }
             .onChange(of: scenePhase) { phase in
                 if phase != .active { WorkoutSounds.shared.stop() }
+            }
+            .sheet(isPresented: $showRoom) {
+                NavigationStack {
+                    PochiRoomPage(learnedHabits: learnedHabits, worldState: worldState)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { showRoom = false } } }
+                }
             }
             .alert("記録できませんでした", isPresented: $saveFailed) { Button("閉じる", role: .cancel) {} }
             .confirmationDialog("計測を終了しますか？", isPresented: $confirmingDiscard) {
@@ -1049,12 +1094,9 @@ private struct PochiTodayCard: View {
                     .font(pochiPixelFont(.headline)).multilineTextAlignment(.center)
             } else {
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in
-                    VStack(spacing: 6) {
+                    VStack(spacing: 10) {
                         if session.preset.workoutPlan.mode == .timed {
-                            Text(PochiElapsedTime.string(Double(session.remaining(at: context.date))))
-                                .font(pochiPixelFont(40).monospacedDigit()).accessibilityLabel("残り時間")
-                        } else {
-                            Text(localizedFormat("%lld回", session.preset.workoutPlan.target)).font(pochiPixelFont(36))
+                            PochiPawGauge(remaining: session.remaining(at: context.date), target: session.preset.workoutPlan.target)
                         }
                         Text(session.isPaused ? "ひとやすみ中" : "いっしょに筋トレ中").font(pochiPixelFont(.caption))
                     }
@@ -1197,13 +1239,48 @@ private func pochiIconKind(for preset: HabitPreset) -> PochiPixelIconKind {
     }
 }
 
+/// The room with its choice of places, opened from Home and from Settings.
+struct PochiRoomPage: View {
+    var learnedHabits = PochiLifeHabits()
+    var worldState = PochiWorldState()
+    @AppStorage("pochiName", store: appGroupDefaults) private var pochiName = "ぽち"
+    @AppStorage("pochiCoat", store: appGroupDefaults) private var coatName = PochiCoat.kinako.rawValue
+    @AppStorage(PochiStrengthStore.daysKey, store: appGroupDefaults) private var days = 0
+    @AppStorage(PochiRoomTheme.key, store: appGroupDefaults) private var savedTheme = PochiRoomTheme.home.rawValue
+    @AppStorage(PochiTesterAccess.key, store: appGroupDefaults) private var testerUnlock = false
+    @State private var previewTheme: PochiRoomTheme?
+    private var shown: PochiRoomTheme {
+        previewTheme ?? .current(saved: savedTheme, days: days, unlocked: testerUnlock)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // The same shape as Home, so a place looks here as it will there.
+            PochiRoomView(coat: PochiCoat(rawValue: coatName) ?? .kinako, activity: .idle, activityToken: 0,
+                          learnedHabits: learnedHabits, worldState: worldState, themeOverride: shown, compact: true)
+                .frame(height: 190).padding(.horizontal, 16).padding(.top, 8)
+            ScrollView {
+                Text("筋トレした日が7日たまるごとに、部屋がひとつ増えるよ。")
+                    .font(pochiPixelFont(13)).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding([.horizontal, .top])
+                RoomThemePicker(days: days, unlocked: testerUnlock, shown: shown) { theme in
+                    previewTheme = theme
+                    if theme.isOpen(days: days, unlocked: testerUnlock) { savedTheme = theme.rawValue }
+                }.padding(.bottom, 16)
+            }
+        }
+        .foregroundStyle(Color.cocoa)
+        .background(Color.cream)
+        .pochiNavigationTitle(localizedFormat("%@の部屋", displayPochiName(pochiName)))
+    }
+}
+
 private struct PochiRoomView: View {
     @AppStorage("pochiStrengthDays", store: appGroupDefaults) private var strengthDays = 0
-    @AppStorage("pochiMuscleAppearance", store: appGroupDefaults) private var muscleAppearance = -1
-    let muscleStageOverride: PochiMuscleStage?
-    private var effectiveMuscleStage: PochiMuscleStage {
-        muscleStageOverride ?? .visible(selection: muscleAppearance, earned: .earned(days: strengthDays))
-    }
+    @AppStorage(PochiRoomTheme.key, store: appGroupDefaults) private var savedTheme = PochiRoomTheme.home.rawValue
+    @AppStorage(PochiTesterAccess.key, store: appGroupDefaults) private var testerUnlock = false
+    let themeOverride: PochiRoomTheme?
+    private var theme: PochiRoomTheme { themeOverride ?? .current(saved: savedTheme, days: strengthDays, unlocked: testerUnlock) }
     @AppStorage("pochiBreed", store: appGroupDefaults) private var breedName = PochiBreed.shiba.rawValue
     @AppStorage("pochiCoat", store: appGroupDefaults) private var shibaCoatName = "kinako"
     @AppStorage("pochiCoat.dalmatian", store: appGroupDefaults) private var dalmatianCoatName = "kinako"
@@ -1231,7 +1308,7 @@ private struct PochiRoomView: View {
     private var effectiveBreed: PochiBreed {
         if let breedOverride { return breedOverride }
         let selected = PochiBreed(rawValue: breedName) ?? .shiba
-        return !selected.requiresPremium || hasPremium ? selected : .shiba
+        return !selected.requiresPremium || hasPremium || testerUnlock ? selected : .shiba
     }
     let compact: Bool
     let workoutPreset: HabitPreset?
@@ -1239,11 +1316,11 @@ private struct PochiRoomView: View {
     @State private var isVisible = false
     @State private var roomScene: PochiPixelRoomScene
 
-    init(coat: PochiCoat, activity: PochiRoomActivity, activityToken: Int, learnedHabits: PochiLifeHabits = .init(), worldState: PochiWorldState = .init(), breedOverride: PochiBreed? = nil, muscleStageOverride: PochiMuscleStage? = nil, compact: Bool = false, workoutPreset: HabitPreset? = nil, onReady: ((PochiPixelRoomScene) -> Void)? = nil) {
+    init(coat: PochiCoat, activity: PochiRoomActivity, activityToken: Int, learnedHabits: PochiLifeHabits = .init(), worldState: PochiWorldState = .init(), breedOverride: PochiBreed? = nil, themeOverride: PochiRoomTheme? = nil, compact: Bool = false, workoutPreset: HabitPreset? = nil, onReady: ((PochiPixelRoomScene) -> Void)? = nil) {
         self.learnedHabits = learnedHabits
         self.worldState = worldState
         self.breedOverride = breedOverride
-        self.muscleStageOverride = muscleStageOverride
+        self.themeOverride = themeOverride
         self.workoutPreset = workoutPreset
         self.compact = compact
         self.onReady = onReady
@@ -1267,10 +1344,10 @@ private struct PochiRoomView: View {
                 .accessibilityLabel(localizedText("四つ足の犬が一緒に筋トレをしたり、休んだりする画面"))
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onAppear { isVisible = true; roomScene.setDarkAppearance(colorScheme == .dark); roomScene.setMuscleStage(effectiveMuscleStage); roomScene.setBreed(effectiveBreed); roomScene.setCoat(effectiveCoat); roomScene.setLearnedHabits(learnedHabits); roomScene.setWorldState(worldState); roomScene.resumeLife(); onReady?(roomScene); roomScene.setWorkout(workoutPreset) }
+        .onAppear { isVisible = true; roomScene.setDarkAppearance(colorScheme == .dark); roomScene.setTheme(theme); roomScene.setBreed(effectiveBreed); roomScene.setCoat(effectiveCoat); roomScene.setLearnedHabits(learnedHabits); roomScene.setWorldState(worldState); roomScene.resumeLife(); onReady?(roomScene); roomScene.setWorkout(workoutPreset) }
         .onChange(of: workoutPreset) { roomScene.setWorkout($0) }
         .onChange(of: colorScheme) { roomScene.setDarkAppearance($0 == .dark) }
-        .onChange(of: effectiveMuscleStage) { roomScene.setMuscleStage($0) }
+        .onChange(of: theme) { roomScene.setTheme($0) }
         .onChange(of: effectiveBreed) { roomScene.setBreed($0); roomScene.setCoat(effectiveCoat) }
         .onChange(of: learnedHabits) { roomScene.setLearnedHabits($0) }
         .onChange(of: worldState) { roomScene.setWorldState($0) }
@@ -1293,7 +1370,12 @@ private final class PochiPixelRoomScene: SKScene {
     private var strollsRight = true
     private var lastRecordedActivity: PochiRoomActivity?
 
-    private var muscleStage: PochiMuscleStage = .puppy
+    private var currentFrame = PochiPose.stand.rawValue
+    private var scenery: SKSpriteNode!
+    private var theme: PochiRoomTheme = .home
+    private var digsNext = true
+    private var looks = 0
+    private var shownArt = PochiScenery.Window()
     private var breed: PochiBreed = .shiba
     private var coat: PochiCoat
     private var activity: PochiRoomActivity
@@ -1321,6 +1403,7 @@ private final class PochiPixelRoomScene: SKScene {
     private var wantsWorkoutPhoto = false
     private var workoutPhotoReadyAt = Date.distantFuture
     private var workoutStartedAt: TimeInterval = 0
+    private var hardEffort = false
     private var isCoreWorkout: Bool {
         ["plank", "sidePlank", "birdDog", "deadBug"].contains(workoutIcon ?? "")
     }
@@ -1337,6 +1420,7 @@ private final class PochiPixelRoomScene: SKScene {
     required init?(coder: NSCoder) { nil }
 
     override func update(_ currentTime: TimeInterval) {
+        fitScenery()
         if wantsWorkoutPhoto, workoutIcon != nil, togetherActivity == .strength, dog?.action(forKey: "reaction") == nil,
            Date() >= workoutPhotoReadyAt, let image = capture() {
             wantsWorkoutPhoto = false
@@ -1364,10 +1448,13 @@ private final class PochiPixelRoomScene: SKScene {
         if isCoreWorkout {
             let effort = PochiCoreEffort.sample(elapsed: Date.timeIntervalSinceReferenceDate - workoutStartedAt,
                                                reduceMotion: UIAccessibility.isReduceMotionEnabled)
-            dog.position = CGPoint(x: effort.x, y: groundY + effort.y)
-            if workoutIcon != "birdDog" {
-                applyFrame((effort.bracing ? PochiPose.plankBrace : .plankExhale).rawValue)
+            if workoutIcon != "plank" {
+                // Their own drawings hold the pose; Pochi only trembles near the end.
+                dog.position = CGPoint(x: hardEffort ? effort.x : 0, y: groundY + (hardEffort ? effort.y : 0))
+                return
             }
+            dog.position = CGPoint(x: effort.x, y: groundY + effort.y)
+            applyFrame((effort.bracing ? PochiPose.plankBrace : .plankExhale).rawValue)
         }
     }
 
@@ -1526,19 +1613,6 @@ private final class PochiPixelRoomScene: SKScene {
         }
     }
 
-    func setMuscleStage(_ stage: PochiMuscleStage) {
-        guard muscleStage != stage else { return }
-        muscleStage = stage
-        guard dog != nil else { return }
-        let currentActivity = activity
-        dog.removeAllActions()
-        dog.removeFromParent()
-        frameTextures.removeAll(keepingCapacity: true)
-        removeTemporaryItem()
-        buildDog()
-        startActivity(currentActivity)
-    }
-
     func setBreed(_ newValue: PochiBreed) {
         guard breed != newValue else { return }
         breed = newValue
@@ -1591,6 +1665,10 @@ private final class PochiPixelRoomScene: SKScene {
         floorLine.position = CGPoint(x: 0, y: 52)
         floorLine.zPosition = 2
         addChild(floorLine)
+
+        scenery = SKSpriteNode(color: .clear, size: size)
+        scenery.zPosition = 2.5
+        addChild(scenery)
         updatePalette()
     }
 
@@ -1619,15 +1697,171 @@ private final class PochiPixelRoomScene: SKScene {
         floorLine?.colorBlendFactor = 1
         backgroundColor = wall
         view?.backgroundColor = wall
+        updateScenery()
     }
+
+    private func pixelTexture(_ image: CGImage?) -> SKTexture? {
+        guard let image else { return nil }
+        let texture = SKTexture(cgImage: image)
+        texture.filteringMode = .nearest
+        return texture
+    }
+
+    /// Home is wider than the picture and other views crop it; match what is visible.
+    private func fitScenery() {
+        guard let bounds = view?.bounds.size, bounds.width > 0, bounds.height > 0 else { return }
+        let window = PochiScenery.window(view: bounds, scene: size)
+        guard window != shownArt else { return }
+        shownArt = window
+        updateScenery()
+    }
+
+    private func updateScenery() {
+        scenery?.removeAllActions()
+        childNode(withName: "pochi-falling")?.removeFromParent()
+        scenery?.isHidden = theme == .home
+        guard let art = theme.scenery else { scenery?.texture = nil; return }
+        let light = PochiDaylight.at(hour: displayedHour)
+        scenery?.size = CGSize(width: shownArt.columns * 4, height: PochiScenery.height * 4)
+        let pictures = [false, true].compactMap {
+            pixelTexture(art.image(light, second: $0, top: shownArt.top, side: shownArt.side,
+                                   columns: shownArt.columns, twin: theme.hasTwin))
+        }
+        scenery?.texture = pictures.first
+        scenery?.run(.repeatForever(.animate(with: pictures, timePerFrame: theme == .camp ? 0.45 : 1.4)))
+        if let piece = pixelTexture(art.fallingPiece(light)), !UIAccessibility.isReduceMotionEnabled { letFall(piece) }
+    }
+
+    /// Snow, petals or leaves come down one art pixel at a time, behind the dog.
+    private func letFall(_ piece: SKTexture) {
+        let layer = SKNode()
+        layer.name = "pochi-falling"
+        layer.zPosition = 2.8
+        addChild(layer)
+        let count = (theme == .snow ? 16 : theme == .sakura ? 9 : 4) * shownArt.columns / PochiScenery.width
+        for index in 0..<count {
+            let node = SKSpriteNode(texture: piece)
+            node.setScale(4)
+            layer.addChild(node)
+            fall(node, already: CGFloat(index) / CGFloat(count))
+        }
+    }
+
+    private func fall(_ node: SKSpriteNode, already: CGFloat = 0) {
+        let top = 38 - shownArt.top, ground = Int.random(in: max(-34, shownArt.top - 38)...0)
+        let drop = top - ground, done = Int(CGFloat(drop) * already)
+        let sway = theme == .snow ? 6 : 3, drift = theme == .snow ? 0 : -1
+        node.position = CGPoint(x: Int.random(in: (4 - shownArt.columns / 2)...(shownArt.columns / 2 - 2)) * 4 + 2, y: (top - done) * 4 + 2)
+        node.alpha = 1
+        var step = 0
+        let down = SKAction.run { [weak node] in
+            step += 1
+            let side = step % sway == 0 ? (step / sway % 3 == 0 ? 1 : drift) : 0
+            node?.position.x += CGFloat(side * 4)
+            node?.position.y -= 4
+        }
+        let pace = Double.random(in: 0.13...0.2)
+        node.run(.sequence([
+            .repeat(.sequence([.wait(forDuration: pace), down]), count: max(1, drop - done)),
+            .wait(forDuration: 1.2), .fadeOut(withDuration: 0.3),
+            .run { [weak self, weak node] in if let node { self?.fall(node) } }
+        ]))
+    }
+
+    func setTheme(_ newValue: PochiRoomTheme) {
+        guard theme != newValue else { return }
+        theme = newValue
+        digsNext = true
+        guard dog != nil else { return }
+        updateScenery()
+        guard activity == .idle, workoutIcon == nil, togetherActivity == nil, dog.action(forKey: "reaction") == nil,
+              scheduledPhase != .deepNight, !routineNap else { return }
+        // Start fresh in the new place; on sand or snow, digging comes first.
+        dog.removeAction(forKey: "behavior")
+        dog.position.y = groundY
+        applyFrame(PochiPose.stand.rawValue)
+        removeTemporaryItem()
+        let arrival = theme.canDig ? dig() : autonomousAction(.look)
+        digsNext = !theme.canDig
+        dog.run(.sequence([.wait(forDuration: 0.4), arrival,
+            .run { [weak self] in self?.scheduleNextAutonomousMove(after: 6) }]), withKey: "behavior")
+    }
+
+    /// Dig at the sand or snow in front of the paws, whichever way the dog is facing.
+    private func dig() -> SKAction {
+        let scoop = SKAction.sequence([
+            .run { [weak self] in self?.throwSand() }, frames([.digReach, .digPull], each: 0.13)
+        ])
+        return .sequence([
+            walk(to: CGPoint(x: 0, y: -18), duration: 0.9),
+            .run { [weak self] in self?.showDigging() },
+            .repeat(scoop, count: 5), .run { [weak self] in self?.growDigging() },
+            frames([.stand, .blink, .stand], each: 0.25),
+            .repeat(scoop, count: 6), frames([.stand], each: 0.3),
+            frames([.look, .tilt, .look], each: 0.4), wagFrames(duration: 1.2),
+            .run { [weak self] in
+                self?.childNode(withName: "pochi-temporary-item")?.run(.sequence([.fadeOut(withDuration: 0.4), .removeFromParent()]))
+            },
+            .wait(forDuration: 0.5)
+        ])
+    }
+
+    private func showDigging() {
+        removeTemporaryItem()
+        let light = PochiDaylight.at(hour: displayedHour), front: CGFloat = dog.xScale < 0 ? 1 : -1
+        let item = SKNode()
+        item.name = "pochi-temporary-item"
+        item.zPosition = 7
+        // Whole art pixels from the dog keep the sand on the same grid.
+        item.position = CGPoint(x: dog.position.x, y: dog.position.y - 48)
+        for (name, large) in [("small", false), ("large", true)] {
+            let sand = SKNode()
+            sand.name = name
+            sand.isHidden = large
+            for (image, x, y) in [(theme.scenery?.hole(light, large: large), CGFloat(36), CGFloat(0)),
+                                  (theme.scenery?.heap(light, large: large), 78, large ? 6 : 2)] {
+                guard let texture = pixelTexture(image) else { continue }
+                let sprite = SKSpriteNode(texture: texture)
+                sprite.setScale(dogDisplayScale)
+                sprite.position = CGPoint(x: x * front, y: y)
+                sand.addChild(sprite)
+            }
+            item.addChild(sand)
+        }
+        addChild(item)
+    }
+
+    private func growDigging() {
+        guard let item = childNode(withName: "pochi-temporary-item") else { return }
+        item.childNode(withName: "small")?.isHidden = true
+        item.childNode(withName: "large")?.isHidden = false
+    }
+
+    private func throwSand() {
+        guard let item = childNode(withName: "pochi-temporary-item"),
+              let texture = pixelTexture(theme.scenery?.grain(PochiDaylight.at(hour: displayedHour))) else { return }
+        let front: CGFloat = dog.xScale < 0 ? 1 : -1
+        for (reach, height) in [(CGFloat(20), CGFloat(28)), (32, 20), (44, 12)] {
+            let grain = SKSpriteNode(texture: texture, size: CGSize(width: 4, height: 4))
+            grain.position = CGPoint(x: 44 * front, y: 4)
+            grain.zPosition = 5
+            item.addChild(grain)
+            let up = SKAction.moveBy(x: reach / 2 * front, y: height, duration: 0.16)
+            up.timingMode = .easeOut
+            let down = SKAction.moveBy(x: reach / 2 * front, y: -height, duration: 0.18)
+            down.timingMode = .easeIn
+            grain.run(.sequence([up, down, .removeFromParent()]))
+        }
+    }
+
 
     private func buildDog() {
         let base = PochiBreedSprites.atlas(for: breed) ?? UIImage(named: "pochiPixelAtlas")!.cgImage!
         let motion = PochiMotionSprites.atlas(for: breed, base: base) ?? base
-        let image = coat.applying(to: PochiMuscleSprites.atlas(base: motion, breed: breed, stage: muscleStage), breed: breed)
+        let image = coat.applying(to: PochiTrainingSprites.atlas(base: motion, breed: breed), breed: breed)
         let atlas = SKTexture(cgImage: image)
         atlas.filteringMode = .nearest
-        let columns = PochiMuscleSprites.columns, rows = PochiMuscleSprites.rows
+        let columns = PochiTrainingSprites.columns, rows = PochiTrainingSprites.rows
         for row in 0..<rows {
             for column in 0..<columns {
                 let rect = CGRect(
@@ -1641,6 +1875,7 @@ private final class PochiPixelRoomScene: SKScene {
                 frameTextures.append(texture)
             }
         }
+        currentFrame = PochiPose.stand.rawValue
         dog = SKSpriteNode(texture: frameTextures[3], size: CGSize(width: 32, height: 32))
         groundY = -12
         dog.position = CGPoint(x: 0, y: groundY)
@@ -1725,12 +1960,25 @@ private final class PochiPixelRoomScene: SKScene {
     }
 
     private func applyFrame(_ index: Int) {
-        dog.texture = frameTextures[index]
-
+        let passing = PochiMotionSprites.inbetween(from: currentFrame, to: index)
+        currentFrame = index
+        dog.removeAction(forKey: "inbetween")
+        dog.texture = frameTextures[passing ?? index]
+        // The passing frame borrows time from the new pose, so routines keep their length.
+        guard passing != nil else { return }
+        dog.run(.sequence([.wait(forDuration: 0.1), .run { [weak self] in
+            guard let self else { return }
+            self.dog.texture = self.frameTextures[self.currentFrame]
+        }]), withKey: "inbetween")
     }
 
     private func frames(_ poses: [PochiPose], each duration: Double = 0.16) -> SKAction {
         frameSequence(poses.map(\.rawValue), each: duration * motionTempo)
+    }
+
+    /// Exercise rhythm in real seconds, one length per pose.
+    private func timed(_ poses: [(PochiPose, Double)]) -> SKAction {
+        .sequence(poses.map { frameSequence([$0.0.rawValue], each: $0.1) })
     }
 
     private func frameSequence(_ indices: [Int], each duration: Double) -> SKAction {
@@ -1739,11 +1987,16 @@ private final class PochiPixelRoomScene: SKScene {
         })
     }
 
-    private func walk(to destination: CGPoint, duration: TimeInterval) -> SKAction {
+    private func walk(to destination: CGPoint, duration: TimeInterval, glancing: Bool = false) -> SKAction {
         let duration = duration * motionTempo
         let cycle = 0.9 * motionTempo
         let count = max(1, Int(ceil(duration / cycle)))
-        let walking = SKAction.repeat(frameSequence([0, 1, 2, 3], each: duration / Double(count * 4)), count: count)
+        let step = duration / Double(count * 4)
+        // One stride in the middle of a stroll looks toward the user.
+        let glanceAt = glancing && count > 1 ? count / 2 : nil
+        let walking = SKAction.sequence((0..<count).map { stride in
+            frameSequence(stride == glanceAt ? [32, 33, 34, 35] : [0, 1, 2, 3], each: step)
+        })
         return .sequence([
             .run { [weak self] in
                 self?.groundY = destination.y
@@ -1846,11 +2099,10 @@ private final class PochiPixelRoomScene: SKScene {
 
     private func performStrength() {
         if UIAccessibility.isReduceMotionEnabled {
-            dog.run(.sequence([frames([muscleStage.rawValue >= 2 ? .proudChest : .sit], each: 2), finishToIdle()]), withKey: "behavior")
+            dog.run(.sequence([frames([.proudChest], each: 2), finishToIdle()]), withKey: "behavior")
             return
         }
-        let celebration = muscleStage.rawValue >= 2 ? autonomousAction(.proudPose) : wagFrames(duration: 1.5)
-        dog.run(.sequence([autonomousAction(.squats), celebration, finishToIdle()]), withKey: "behavior")
+        dog.run(.sequence([autonomousAction(.squats), autonomousAction(.proudPose), finishToIdle()]), withKey: "behavior")
     }
 
     private func performExercise() {
@@ -1979,7 +2231,8 @@ private final class PochiPixelRoomScene: SKScene {
         let label = SKLabelNode(text: localizedText("できた！"))
         label.fontName = "PixelMplus12-Bold"
         label.fontSize = 12
-        label.fontColor = UIColor(red: 0.36, green: 0.35, blue: 0.26, alpha: 1)
+        label.fontColor = theme.hasDarkSky(PochiDaylight.at(hour: displayedHour))
+            ? UIColor(red: 1, green: 0.95, blue: 0.81, alpha: 1) : UIColor(red: 0.36, green: 0.35, blue: 0.26, alpha: 1)
         label.horizontalAlignmentMode = .center
         label.verticalAlignmentMode = .center
         label.position = CGPoint(x: 0, y: 0)
@@ -2004,7 +2257,7 @@ private final class PochiPixelRoomScene: SKScene {
                 ensureWorkoutAnimation()
                 return
             } else {
-                let moves = PochiTogetherRoutine.moves(for: togetherActivity, muscleLevel: muscleStage.rawValue)
+                let moves = PochiTogetherRoutine.moves(for: togetherActivity)
                 let move = moves[togetherEpisode % moves.count]; togetherEpisode += 1
                 episode = UIAccessibility.isReduceMotionEnabled ? frames([.sit], each: 12) : autonomousAction(move)
             }
@@ -2046,11 +2299,18 @@ private final class PochiPixelRoomScene: SKScene {
         }
         let step = dailyRoutine.next(phase: phase, now: Date.timeIntervalSinceReferenceDate,
             world: worldState, habits: learnedHabits)
-        let move: IdleMove = muscleStage.rawValue >= 2 && step.move == .look && phase == .morning ? .proudPose
-            : muscleStage.rawValue >= 3 && step.move == .look && phase == .daytime ? .proudWalk : step.move
+        var move = step.move
+        if move == .look {
+            // Now and then Pochi shows off instead of only looking around.
+            looks += 1
+            if looks % 3 == 0 { move = phase == .morning ? .proudPose : .proudWalk }
+        }
+        // On sand or snow, every other walk ends in digging.
+        var digs = false
+        if theme.canDig, move == .walk { digs = digsNext; digsNext.toggle() }
         dog.run(.sequence([
             .wait(forDuration: delay),
-            autonomousAction(move),
+            digs ? dig() : autonomousAction(move),
             .run { [weak self] in self?.scheduleNextAutonomousMove(after: step.pause) }
         ]), withKey: "behavior")
     }
@@ -2095,11 +2355,57 @@ private final class PochiPixelRoomScene: SKScene {
         floorLine?.size.width = size.width
     }
 
+    /// The last part of a set: now and then a drop or two of sweat flies off.
+    func setHardEffort(_ isHard: Bool) {
+        guard hardEffort != isHard else { return }
+        hardEffort = isHard
+        removeAction(forKey: "sweat")
+        enumerateChildNodes(withName: "pochi-sweat") { node, _ in node.removeFromParent() }
+        guard isHard, !UIAccessibility.isReduceMotionEnabled else { return }
+        run(.repeatForever(.sequence([
+            .run { [weak self] in self?.dropSweat() }, .wait(forDuration: 1.9, withRange: 0.8)
+        ])), withKey: "sweat")
+    }
+
+    private func dropSweat() {
+        guard workoutIcon != nil, let dog, let texture = Self.sweatTexture else { return }
+        for index in 0..<Int.random(in: 1...2) {
+            let node = SKSpriteNode(texture: texture)
+            node.name = "pochi-sweat"
+            node.setScale(4)
+            node.zPosition = dog.zPosition + 1
+            node.position = CGPoint(x: -52 - index * 8, y: 16 + index * 12)
+            node.isHidden = index > 0
+            addChild(node)
+            // Whole art pixels only, like everything else in the room.
+            let steps = [(-4, 4), (-4, 0), (-4, -4), (0, -8), (-4, -12), (0, -12)].map { dx, dy in
+                SKAction.sequence([.wait(forDuration: 0.09), .run { [weak node] in
+                    node?.position.x += CGFloat(dx); node?.position.y += CGFloat(dy)
+                }])
+            }
+            node.run(.sequence([.wait(forDuration: Double(index) * 0.16), .unhide()] + steps + [.removeFromParent()]))
+        }
+    }
+
+    private static let sweatTexture: SKTexture? = {
+        let art = [".X.", "XBX", "XBW", "XBX", ".X."]
+        let colors: [Character: [UInt8]] = ["X": [62,120,150,255], "B": [150,214,232,255], "W": [240,252,255,255]]
+        let bytes = art.flatMap { $0.flatMap { colors[$0] ?? [0,0,0,0] } }
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: 3, height: 5, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 12,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return nil }
+        let texture = SKTexture(cgImage: image)
+        texture.filteringMode = .nearest
+        return texture
+    }()
+
     func setWorkout(_ preset: HabitPreset?) {
         let icon = preset?.iconName
         let changed = workoutIcon != icon
         workoutIcon = icon
         if changed {
+            setHardEffort(false)
             dog?.removeAction(forKey: "workout")
             dog?.zRotation = 0
             dog?.position = CGPoint(x: 0, y: groundY)
@@ -2142,25 +2448,31 @@ private final class PochiPixelRoomScene: SKScene {
         let core = ["plank", "sidePlank", "birdDog", "deadBug"].contains(icon)
         let motion: SKAction
         switch icon {
-        case "squat", "figure.strengthtraining.traditional": motion = frames([.stand, .squatLow], each: 0.45)
-        case "pushup", "figure.strengthtraining.functional": motion = frames([.pushupHigh, .pushupLow], each: 0.45)
+        case "squat", "figure.strengthtraining.traditional":
+            // Down slowly, hold, then up quickly.
+            motion = timed([(.squatStand, 0.5), (.squatHalf, 0.35), (.squatDeep, 0.75), (.squatHalf, 0.18)])
+        case "pushup", "figure.strengthtraining.functional":
+            motion = timed([(.pushupTop, 0.5), (.pushupHalf, 0.35), (.pushupFloor, 0.6), (.pushupHalf, 0.18)])
         case "crunch":
-            motion = frames([.plank, .plankBrace, .plankBrace, .plank], each: 0.4)
+            motion = timed([(.chestDown, 0.6), (.chestHalf, 0.25), (.chestUp, 0.8), (.chestHalf, 0.35)])
         case "plank": motion = frames([.plank], each: 8)
         case "sidePlank":
-            motion = .group([frames([.plank], each: 8),
-                .sequence([.rotate(toAngle: 0.08, duration: 0.5), .wait(forDuration: 11.5)])])
-        case "birdDog": motion = frames([.plank, .birdDogLeft, .birdDogLeft, .plank, .birdDogRight, .birdDogRight], each: 0.55)
-        case "deadBug": motion = frames([.plank], each: 8)
-        case "lunge": motion = .repeat(frames([.stand, .stretchStart, .squatLow, .stand], each: 0.75), count: 4)
-        case "bridge": motion = frames([.squatLow, .stand, .stand, .squatLow], each: 0.45)
+            motion = timed([(.pawDown, 0.8), (.pawHalf, 0.2), (.pawUp, 3.4), (.pawHalf, 0.2)])
+        case "birdDog":
+            // The stretch after a nap: a hind leg back, then a forepaw.
+            motion = timed([(.hindHalf, 0.5), (.hindBack, 1.6), (.hindHalf, 0.4), (.pawHalf, 0.2), (.pawUp, 1.6), (.pawHalf, 0.2)])
+        case "deadBug":
+            motion = timed([(.chestDown, 0.5), (.reachFront, 1.2), (.chestDown, 0.5), (.reachBack, 1.2)])
+        case "lunge": motion = timed([(.stepReady, 0.5), (.stepOut, 0.35), (.stepLow, 0.8), (.stepOut, 0.25)])
+        case "bridge": motion = timed([(.chestDown, 0.5), (.bowHalf, 0.2), (.bowDeep, 0.9), (.bowHalf, 0.35)])
         case "calf":
-            motion = .repeat(.sequence([frames([.stand], each: 0.4),
-                .moveBy(x: 0, y: 3, duration: 0.7), .wait(forDuration: 0.5),
-                .moveBy(x: 0, y: -3, duration: 0.7)]), count: 5)
+            motion = timed([(.calfDown, 0.5), (.calfHalf, 0.18), (.calfUp, 0.8), (.calfHalf, 0.3)])
         default: motion = frames([.toyLiftLow, .toyLiftHigh], each: 0.65)
         }
         if UIAccessibility.isReduceMotionEnabled {
+            if icon == "sidePlank" { return timed([(.pawUp, 12)]) }
+            if icon == "birdDog" { return timed([(.hindBack, 6), (.pawUp, 6)]) }
+            if icon == "deadBug" { return timed([(.reachFront, 6), (.reachBack, 6)]) }
             if core { return frames([.plank], each: 12) }
             // Keep deliberate exercise poses slow for Reduce Motion.
             motion.speed = 0.6
@@ -2199,7 +2511,7 @@ private final class PochiPixelRoomScene: SKScene {
                 frames([.look, .stand], each: 0.4)])
         case .proudWalk:
             return .sequence([walk(to: CGPoint(x: -22, y: -18), duration: 1.8),
-                frames([.proudTail], each: 2), walk(to: CGPoint(x: 22, y: -18), duration: 2),
+                frames([.proudTail], each: 2), walk(to: CGPoint(x: 22, y: -18), duration: 2, glancing: true),
                 frames([.proudChest], each: 3), frames([.look, .stand], each: 0.4)])
         case .togetherListen:
             return .sequence([frames([.look, .tilt, .look], each: 0.5),
@@ -2238,7 +2550,7 @@ private final class PochiPixelRoomScene: SKScene {
             // A short purposeful stroll, followed by sitting in the routine.
             let destination = CGPoint(x: strollsRight ? limit * 0.65 : -limit * 0.65, y: -18)
             strollsRight.toggle()
-            return .sequence([walk(to: destination, duration: 1.8), idleFrames(duration: 1)])
+            return .sequence([walk(to: destination, duration: 1.8, glancing: true), idleFrames(duration: 1)])
         case .sit:
             return .sequence([frames([.stand, .crouch, .sit], each: 0.22),
                               .wait(forDuration: 8), frames([.sitBlink, .sit], each: 0.25),
@@ -2297,8 +2609,7 @@ private final class PochiPixelRoomScene: SKScene {
 }
 
 private struct PochiPortrait: View {
-    @AppStorage("pochiStrengthDays", store: appGroupDefaults) private var strengthDays = 0
-    @AppStorage("pochiMuscleAppearance", store: appGroupDefaults) private var muscleAppearance = -1
+    @AppStorage(PochiTesterAccess.key, store: appGroupDefaults) private var testerUnlock = false
     @AppStorage("pochiCoat", store: appGroupDefaults) private var coatName = PochiCoat.kinako.rawValue
     let imageName: String
     let collarColor: Color
@@ -2317,15 +2628,13 @@ private struct PochiPortrait: View {
     @AppStorage("pochiCoat.pomeranian", store: appGroupDefaults) private var pomeranianCoatName = "kinako"
     private var portrait: UIImage? {
         let selected = PochiBreed(rawValue: breedName) ?? .shiba
-        let breed: PochiBreed = !selected.requiresPremium || hasPremium ? selected : .shiba
+        let breed: PochiBreed = !selected.requiresPremium || hasPremium || testerUnlock ? selected : .shiba
         let raw = breed == .shiba ? coatName : breed == .dalmatian ? dalmatianCoatName : pomeranianCoatName
         let selectedCoat = (breed == .shiba ? coatOverride : nil) ?? PochiCoat(rawValue: raw) ?? .kinako
         guard let base = PochiBreedSprites.atlas(for: breed) ?? UIImage(named: "pochiPixelAtlas")?.cgImage,
               let atlas = PochiMotionSprites.atlas(for: breed, base: base) else { return nil }
         let frame = imageName == "done" ? 6 : 3
-        let muscular = PochiMuscleSprites.atlas(base: atlas, breed: breed,
-            stage: .visible(selection: muscleAppearance, earned: .earned(days: strengthDays)))
-        return selectedCoat.applying(to: muscular, breed: breed)
+        return selectedCoat.applying(to: atlas, breed: breed)
             .cropping(to: CGRect(x: frame % 4 * 32, y: frame / 4 * 32, width: 32, height: 32)).map { UIImage(cgImage: $0) }
     }
     var body: some View {
@@ -2336,6 +2645,7 @@ private struct PochiPortrait: View {
 }
 
 private struct PochiProfileEditor: View {
+    @AppStorage(PochiTesterAccess.key, store: appGroupDefaults) private var testerUnlock = false
     @ObservedObject var subscriptionManager: SubscriptionManager
     @State private var previewBreed: PochiBreed = .shiba
     @State private var showingUpgrade = false
@@ -2361,7 +2671,7 @@ private struct PochiProfileEditor: View {
     }
 
     private func saveProfile() {
-        guard !previewBreed.requiresPremium || subscriptionManager.isSubscribed else {
+        guard !previewBreed.requiresPremium || subscriptionManager.isSubscribed || testerUnlock else {
             showingUpgrade = true
             return
         }
@@ -2392,7 +2702,7 @@ private struct PochiProfileEditor: View {
                     HStack {
                         Text(localizedText(breed.titleKey))
                         Spacer()
-                        if breed.requiresPremium && !subscriptionManager.isSubscribed {
+                        if breed.requiresPremium && !subscriptionManager.isSubscribed && !testerUnlock {
                             Text("プレミアム").font(pochiPixelFont(11))
                         }
                         if previewBreed == breed { PochiPixelGlyph(kind: .check, color: .grassDark, size: 16) }
@@ -2405,7 +2715,7 @@ private struct PochiProfileEditor: View {
                 Button("筋トレ") { previewActivity = .strength; previewToken += 1 }
                 Button("ひとやすみ") { previewActivity = .sleep; previewToken += 1 }
             }.font(pochiPixelFont(13)).buttonStyle(.bordered).frame(minHeight: 44)
-            if previewBreed.requiresPremium && !subscriptionManager.isSubscribed {
+            if previewBreed.requiresPremium && !subscriptionManager.isSubscribed && !testerUnlock {
                 Text("動きをおためし中です。購入するまで見た目は変わりません。")
                     .font(pochiPixelFont(12)).fixedSize(horizontal: false, vertical: true)
                 PochiPrimaryButton(title: localizedText("全部入りプランを見る")) { showingUpgrade = true }
@@ -2966,7 +3276,7 @@ private struct InitialPresetPickerSheet: View {
                         coat: chosenCoat,
                         activity: roomActivity,
                         activityToken: activityToken,
-                        muscleStageOverride: .puppy,
+                        themeOverride: .home,
                         compact: true
                     )
                     .frame(height: 200)
@@ -3049,7 +3359,7 @@ private struct InitialPresetPickerSheet: View {
                     coat: chosenCoat,
                     activity: .strength,
                     activityToken: activityToken,
-                    muscleStageOverride: .puppy
+                    themeOverride: .home
                 )
                 .frame(height: 220)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -3399,6 +3709,30 @@ private struct AddLogSheet: View {
 }
 
 #if DEBUG
+/// The real home card with a running set that is never saved.
+private struct PochiWorkoutReview: View {
+    @State private var session: PochiTogetherSession?
+    init(icon: String) {
+        let found = PochiWorkoutCatalog.presets.first { $0.iconName == icon } ?? PochiWorkoutCatalog.presets[0]
+        let timed = ["plank", "sidePlank", "birdDog", "deadBug"].contains(icon)
+        let seconds = UserDefaults.standard.integer(forKey: "review-target")
+        _session = State(initialValue: PochiTogetherSession(preset: HabitPreset(id: found.id, title: found.title,
+            iconName: found.iconName, tintName: .peach,
+            workoutPlan: WorkoutPlan(mode: timed ? .timed : .repetitions, target: seconds > 0 ? seconds : 10, sets: 1))))
+    }
+    var body: some View {
+        PochiTodayCard(pochiName: "こむぎ", collarColor: .peach, bondCharm: "", chosenPresets: PochiWorkoutCatalog.presets,
+            completedPresetIDsToday: [], learnedHabits: .init(), worldState: .init(), togetherSession: session,
+            onPauseTogether: {
+                guard var changed = session else { return }
+                if changed.isPaused { changed.resume(at: Date()) } else { changed.pause(at: Date()) }
+                session = changed
+            },
+            onUpdateSession: { session = $0 }, onDiscardTogether: { session = nil },
+            onCustomize: {}, onAdd: {}, onEdit: { _ in }, onSceneReady: { _ in })
+    }
+}
+
 /// Displays real views with disposable sample bindings for appearance review.
 struct PochiAppearanceReviewScreen: View {
     let screen: String
@@ -3412,16 +3746,12 @@ struct PochiAppearanceReviewScreen: View {
     var body: some View {
         Group {
             switch screen {
-            case "muscle0", "muscle1", "muscle2", "muscle3", "muscle4":
-                let stage = PochiMuscleStage(rawValue: Int(screen.suffix(1)) ?? 0) ?? .puppy
+            case "training":
                 VStack(spacing: 12) {
-                    Text(localizedText(stage.titleKey)).font(pochiPixelFont(22))
-                    Text(localizedFormat("筋トレ %lld日", stage.requiredDays)).font(pochiPixelFont(16))
-                    PochiRoomView(coat: .kinako, activity: .idle, activityToken: 0,
-                        muscleStageOverride: stage) { scene in
-                            trainingPreview = scene
-                            scene.previewStrengthMove(.pushups)
-                        }
+                    PochiRoomView(coat: .kinako, activity: .idle, activityToken: 0) { scene in
+                        trainingPreview = scene
+                        scene.previewStrengthMove(.pushups)
+                    }
                     HStack {
                         Button("腕立て") { trainingPreview?.previewStrengthMove(.pushups) }
                         Button("スクワット") { trainingPreview?.previewStrengthMove(.squats) }
@@ -3429,6 +3759,10 @@ struct PochiAppearanceReviewScreen: View {
                         Button("しっぽ") { trainingPreview?.previewStrengthMove(.proudPose) }
                     }.font(pochiPixelFont(12)).buttonStyle(.bordered)
                 }.padding(20)
+            case "room":
+                NavigationStack { PochiRoomPage() }
+            case let name where name.hasPrefix("workout-"):
+                PochiWorkoutReview(icon: String(name.dropFirst(8)))
             case "retention":
                 VStack {
                     PochiRoomView(coat: .kinako, activity: .idle, activityToken: 0, compact: true).frame(height: 150)
@@ -3441,7 +3775,7 @@ struct PochiAppearanceReviewScreen: View {
             case "native":
                 ScrollView { PochiNativeAd().padding(16) }.task { await AdPrivacyManager.shared.prepare() }
             case "reminder":
-                WorkoutReminderSheet()
+                WorkoutReminderSheet(presets: Array(initialSelectablePresets.prefix(5))).environmentObject(WorkoutAlerts())
             case "onboarding":
                 InitialPresetPickerSheet(presets: initialSelectablePresets, onSelect: { _ in }, onQuickStart: { _, _ in })
             case "add":
@@ -3451,7 +3785,7 @@ struct PochiAppearanceReviewScreen: View {
             case "profile":
                 PochiProfileEditor(subscriptionManager: manager)
             case "settings":
-                SettingsView(subscriptionManager: manager, onEditPochi: {})
+                SettingsView(presets: initialSelectablePresets, subscriptionManager: manager, onEditPochi: {}).environmentObject(WorkoutAlerts())
             case "records":
                 NavigationStack {
                     ScrollView {

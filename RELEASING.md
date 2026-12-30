@@ -112,3 +112,9 @@ The standard App Store upload is intentional: this same build may later be selec
 For a later authorized App Review submission, use the existing `prepare` / media / `submit` workflow above with `--version 1.07 --build 67`, updated release notes, and a new preparation receipt. Validate media and draft metadata first. The current TestFlight request does not authorize a production review submission.
 
 Live API detail: `GET /v1/builds/{id}/betaGroups` is not supported. Read assigned groups with `/v1/betaGroups?filter[builds]=BUILD_ID` (do not combine with another relationship filter). Individual tester IDs are read through the build's explicit `include=individualTesters`; incomplete paging is refused. Confirmed 1.07 (67) receipt: `Design/RetentionReview/testflight-67.json`, internal state `IN_BETA_TESTING`.
+
+## Rooms and full unlock in TestFlight (1.09 and later)
+
+`PochiTesterAccess.enabled` is `true` in 1.09 (73) to (76): TestFlight opens every room and paid breed, while App Store copies stay locked. App Review also runs in the sandbox, so **do not select 1.09 (73) to (75) for review**. Set `enabled = false`, raise the build number and upload a separate build, then check that rooms and paid breeds are locked on it.
+
+Pochi no longer grows muscles; seven rooms open instead, one per seven training days. Before a review submission, replace store images and text that promise growth. Run every source-level regression with `scripts/run_regressions.sh`.

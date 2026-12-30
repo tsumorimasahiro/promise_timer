@@ -1,7 +1,7 @@
 # 一緒に取り組む時間の回帰確認
 
 ```sh
-xcrun swiftc -module-cache-path .build/ModelTestCache promise_timer/HabitModels.swift promise_timer/PochiTogetherSession.swift promise_timer/PochiWorldModels.swift promise_timer/PochiLifeHabits.swift promise_timer/PochiDailyRoutine.swift Tests/TogetherRegression/main.swift -o .build/together-regression
+xcrun swiftc -module-cache-path .build/ModelTestCache promise_timer/HabitModels.swift promise_timer/PochiTogetherSession.swift promise_timer/PochiWorkoutEffort.swift promise_timer/PochiWorldModels.swift promise_timer/PochiLifeHabits.swift promise_timer/PochiDailyRoutine.swift Tests/TogetherRegression/main.swift -o .build/together-regression
 .build/together-regression
 ```
 

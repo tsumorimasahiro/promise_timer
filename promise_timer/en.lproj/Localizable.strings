@@ -589,13 +589,7 @@
 "スクワット" = "Squats";
 "腕立て伏せ" = "Push-ups";
 "ダンベル" = "Dumbbells";
-"いつものぽち" = "Original pup";
-"ちょいマッチョ" = "A little stronger";
-"たくましいぽち" = "Strong pup";
-"ムキムキぽち" = "Muscular pup";
-"マッスルぽち" = "Mighty muscle pup";
 "筋トレ %lld日" = "%lld strength days";
-"次の姿まであと%lld日" = "Next look in %lld days";
 "筋トレで育った姿を見る" = "See your pup’s strength progress";
 "%@と筋トレ" = "Train with %@";
 "ほかの習慣" = "Other habits";
@@ -625,7 +619,6 @@
 "選んだ種目" = "Selected exercises";
 "自分の種目を追加" = "Add your own exercise";
 "休む日があっても大丈夫。ぽちはいつでも待ってるよ。" = "Rest days are welcome. Pochi will be here.";
-"続けるほど、ぽちもたくましく" = "Pochi grows stronger with you";
 "一緒に動いて、一緒に育とう。" = "Train together. Grow together.";
 "今日からの筋トレ" = "Your training starts here";
 "種目はあとで選べます。まずは「筋トレ」で始めよう。" = "Choose exercises later. Start with general strength training.";
@@ -647,7 +640,6 @@
 "今日の筋トレも、ぽちと一緒に。   #ぽちログ" = "Today’s workout, with Pochi. #WorkoutWithPochi";
 "以前の習慣" = "Previous habits";
 "3日目の姿をプレビュー中" = "Preview: after 3 training days";
-"筋トレした累計3・7・14・30日で、ぽちが少しずつたくましくなります。" = "Pochi grows stronger at 3, 7, 14 and 30 total training days.";
 "時間は決めなくて大丈夫。始めてからの時間を測ります。" = "No time limit to set. We count the time from when you start.";
 "休んでも成長は減りません。自分のペースで続けよう。" = "Rest won’t undo growth. Keep going at your own pace.";
 "時間を測って、できたら記録。続けるほど、ぽちも育つよ。" = "Track your time, then save your workout. Pochi grows as you keep going.";
@@ -785,7 +777,6 @@
 "ぽちと筋トレできた！" = "A workout with Pochi!";
 "今日のぽちをシェア" = "Share today's Pochi";
 
-"ぽちと最高の相棒になったよ！" = "You and Pochi are a great team!";
 
 "休んでも、これまでの成長はなくならないよ" = "Your progress stays, even when you rest.";
 
@@ -801,7 +792,6 @@
 
 "少しずつ、ふたりの記録が増えているよ" = "Every little workout adds to your story.";
 
-"次の筋トレをお知らせ" = "Plan a workout reminder";
 
 "筋トレのお知らせ" = "Workout reminder";
 
@@ -809,9 +799,7 @@
 
 "時刻" = "Time";
 
-"選んだ曜日に週1回お知らせします。いつでもオフにできます。" = "A reminder once a week on your chosen day. Turn it off anytime.";
 
-"通知が許可されていません。iPhone・iPadの設定で通知を許可してください。" = "Notifications are disabled. Enable them in your iPhone or iPad settings.";
 
 "ぽちと、ひとつだけ筋トレしよう" = "Time for a little workout with Pochi";
 
@@ -824,3 +812,32 @@
 "今週は%lld日できた" = "Trained on %lld days this week";
 "レビューで応援" = "Leave a review";
 "App Storeで感想を書く" = "Share your thoughts on the App Store";
+
+/* Rooms and reminders */
+"部屋" = "Room";
+"%@の部屋" = "%@’s room";
+"あと%lld日" = "%lld more days";
+"「%@」の時間だよ。一緒にやろう！" = "Time for “%@”. Let’s do it together!";
+"通知する" = "Remind me";
+"曜日を選んでください" = "Choose at least one day.";
+"記録済みの日は通知しません。" = "No reminder if you’ve already logged it today.";
+"通知プレビュー" = "Preview";
+"iPhoneの設定で通知を許可" = "Allow notifications in Settings";
+"いつもの部屋" = "Home";
+"南国" = "Tropical beach";
+"雪" = "Snow";
+"桜" = "Cherry blossoms";
+"ひまわり" = "Sunflowers";
+"紅葉" = "Autumn leaves";
+"キャンプ" = "Camping";
+"月" = "The Moon";
+"選ぶ" = "Choose";
+"見てみる" = "Preview";
+"部屋を変える" = "Change room";
+"次の部屋まであと%lld日" = "%lld more days to the next room";
+"ぜんぶの部屋がひらいたよ！" = "Every room is open!";
+"筋トレした日が7日たまるごとに、部屋がひとつ増えるよ。" = "A new room opens for every 7 days you train.";
+"お知らせ" = "Reminders";
+"種目ごとの時刻・曜日" = "Time and days for each exercise";
+"種目" = "Exercise";
+"筋トレ全体" = "Any workout";

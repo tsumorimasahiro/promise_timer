@@ -1,17 +1,19 @@
 import Foundation
 import CoreGraphics
 
-/// Growth follows the existing dog's silhouette. Training frames keep the same
-/// horizontal torso, muzzle, tail and grounded paws; there are no human limbs.
-enum PochiMuscleSprites {
+/// Everyday frames followed by the exercise frames, which keep the same
+/// horizontal torso, muzzle, tail and grounded paws. The slower steps of
+/// each movement come after those, from PochiWorkoutPoses.
+enum PochiTrainingSprites {
     static let columns = 4
-    static let rows = 13
-    private static let sources = Array(0..<32) + [3, 3, 3, 10, 3, 3, 11, 3] + Array(repeating: 3, count: 10) + [3, 8]
+    static let rows = 21
+    private static let sources = Array(0..<PochiMotionSprites.frameCount) + [3, 3, 3, 10, 3, 3, 11, 3] + Array(repeating: 3, count: 10) + [3, 8]
+        + Array(repeating: 3, count: PochiWorkoutPoses.count)
     private typealias Pixel = [UInt8]
     private static let clear: Pixel = [0, 0, 0, 0]
 
-    static func atlas(base: CGImage, breed: PochiBreed, stage: PochiMuscleStage) -> CGImage {
-        guard let data = base.dataProvider?.data, base.width == 128, base.height >= 256 else { return base }
+    static func atlas(base: CGImage, breed: PochiBreed) -> CGImage {
+        guard let data = base.dataProvider?.data, base.width == 128, base.height >= PochiMotionSprites.rows * 32 else { return base }
         let input = Array(data as Data)
         let width = columns * 32, height = rows * 32
         var output = [UInt8](repeating: 0, count: width * height * 4)
@@ -21,8 +23,8 @@ enum PochiMuscleSprites {
                 let offset = (source / 4 * 32 + y) * base.bytesPerRow + (source % 4 * 32 + x) * 4
                 pixels[y * 32 + x] = Array(input[offset..<offset+4])
             } }
-            pixels = grown(pixels, breed: breed, stage: stage, source: source)
-            if index >= 32 { pixels = training(pixels, breed: breed, pose: index) }
+            if index >= PochiWorkoutPoses.first { pixels = PochiWorkoutPoses.draw(pixels, breed: breed, pose: index) }
+            else if index >= PochiMotionSprites.frameCount { pixels = training(pixels, breed: breed, pose: index) }
             for y in 0..<32 { for x in 0..<32 {
                 let offset = ((index / 4 * 32 + y) * width + index % 4 * 32 + x) * 4
                 output.replaceSubrange(offset..<offset+4, with: pixels[y * 32 + x])
@@ -34,75 +36,9 @@ enum PochiMuscleSprites {
             provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) ?? base
     }
 
-    private static func grown(_ original: [Pixel], breed: PochiBreed, stage: PochiMuscleStage, source: Int) -> [Pixel] {
-        let level = stage.rawValue
-        // Leave curled and seated silhouettes intact, rather than adding lumps
-        // where a shoulder or haunch would be hidden by the resting posture.
-        guard level > 0, !PochiSpriteGeometry.resting.contains(source),
-              !PochiSpriteGeometry.seated.contains(source) else { return original }
-        let ink: Pixel = breed == .pomeranian ? [151,104,58,255] : [66,48,40,255]
-        let fur: Pixel = breed == .dalmatian ? [251,244,220,255] : breed == .pomeranian ? [230,165,87,255] : [241,152,68,255]
-        var protected = Set<Int>()
-        if let face = PochiSpriteGeometry.face(breed, frame: source) {
-            let frontal = [12,13,14,29].contains(source)
-            let w = breed == .shiba ? (frontal ? 16 : 14) : 22
-            let h = breed == .shiba ? (frontal ? 15 : 13) : (breed == .pomeranian ? 19 : 16)
-            for y in 0..<h { for x in 0..<w {
-                let p = face.point(x: x, y: y)
-                if (0..<32).contains(Int(p.x)), (0..<32).contains(Int(p.y)) {
-                    protected.insert(Int(p.y)*32+Int(p.x))
-                }
-            } }
-        }
-        var result = original
-        func occupied(_ pixels: [Pixel], _ x: Int, _ y: Int) -> Bool {
-            (0..<32).contains(x) && (0..<32).contains(y) && pixels[y*32+x][3] > 0
-        }
-        // At this pixel size, one extra pixel at a shoulder is already a visible
-        // change. Keep the feet, belly gap and tail unchanged at every stage.
-        func expand(_ region: (Int, Int) -> Bool) {
-            let before = result
-            var added = Set<Int>()
-            for y in 15..<25 { for x in 6..<31 where region(x, y) {
-                let i = y*32+x
-                guard !protected.contains(i), before[i][3] == 0 else { continue }
-                if occupied(before,x-1,y) || occupied(before,x+1,y) || occupied(before,x,y-1) || occupied(before,x,y+1) {
-                    result[i] = ink
-                    added.insert(i)
-                }
-            } }
-            for y in 15..<25 { for x in 6..<31 {
-                let i = y*32+x
-                guard !protected.contains(i), before[i] == ink,
-                      [i-1,i+1,i-32,i+32].contains(where: { added.contains($0) }),
-                      occupied(result,x-1,y), occupied(result,x+1,y),
-                      occupied(result,x,y-1), occupied(result,x,y+1) else { continue }
-                result[i] = fur
-            } }
-        }
-        let shoulderX = breed == .shiba ? 8...14 : 10...15
-        let haunchX = breed == .dalmatian ? 27...29 : 25...28
-        expand { (shoulderX.contains($0) && (21...22).contains($1))
-            || (breed != .shiba && haunchX.contains($0) && $1 == 22) }
-        if level >= 2 {
-            expand { (shoulderX.contains($0) && (20...23).contains($1))
-                || (breed != .shiba && haunchX.contains($0) && (21...23).contains($1)) }
-        }
-        if level >= 3 {
-            let outerHaunch = breed == .dalmatian ? 28...30 : haunchX
-            expand { outerHaunch.contains($0) && (19...23).contains($1) }
-        }
-        if level >= 4 {
-            // Broaden the upper back, never inflate the paws or draw abs.
-            expand { ((17...23).contains($0) && (15...18).contains($1))
-                || (breed == .pomeranian && (28...29).contains($0) && (20...21).contains($1)) }
-        }
-        return result
-    }
-
     private static func training(_ original: [Pixel], breed: PochiBreed, pose: Int) -> [Pixel] {
-        if (40...45).contains(pose) || (48...49).contains(pose) { return bellyTraining(original, breed: breed, pose: pose) }
-        if (46...47).contains(pose) { return birdDog(original, breed: breed, alternate: pose == 47) }
+        if (48...53).contains(pose) || (56...57).contains(pose) { return bellyTraining(original, breed: breed, pose: pose) }
+        if (54...55).contains(pose) { return birdDog(original, breed: breed, alternate: pose == 55) }
         let frontDrop: Int
         let rearDrop: Int
         switch pose {
@@ -159,8 +95,8 @@ enum PochiMuscleSprites {
         let faceInk: Pixel = [49,39,35,255]
         let spot: Pixel = [81,72,65,255]
         var result = [Pixel](repeating: clear, count: 1024)
-        let curl = [48: 1, 41: 2, 49: 3, 42: 4][pose, default: 0]
-        let bridge = pose == 45 ? 3 : 0
+        let curl = [56: 1, 49: 2, 57: 3, 50: 4][pose, default: 0]
+        let bridge = pose == 53 ? 3 : 0
         func stamp(_ lines: [String], _ x: Int, _ y: Int) {
             for (dy,line) in lines.enumerated() { for (dx,c) in line.enumerated() where c != "." {
                 let xx = x+dx, yy = y+dy
@@ -180,8 +116,8 @@ enum PochiMuscleSprites {
             stamp(["KK..KK", "KK...K"],20,25-bridge)
         }
         // Far paws sit behind the near paws. Their folded tips face the belly.
-        let foreReach = pose == 43 ? 3 : 0
-        let hindReach = pose == 44 ? 3 : 0
+        let foreReach = pose == 51 ? 3 : 0
+        let hindReach = pose == 52 ? 3 : 0
         stamp([".XXX.", "XWWWX", ".XWWX", "..XWX", "..XX."],18,17-hindReach-bridge)
         stamp([".XXX.", "XWWWX", "XWWX.", ".XWX.", ".XWX.", "..XX."],24,17-hindReach-bridge)
         if hindReach > 0 {
