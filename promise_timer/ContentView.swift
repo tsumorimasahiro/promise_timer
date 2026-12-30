@@ -254,7 +254,7 @@ struct ContentView: View {
     @AppStorage("workoutPromptPolicy.v1") private var promptPolicyStorage = ""
     @State private var pendingPostWorkoutPrompt = false
     @State private var showingPremiumPrompt = false
-    @State private var bannerEligible = false
+    @State private var checkedEntitlements = false
     @AppStorage("pochiLastCompletedWorkout.v1", store: appGroupDefaults) private var lastCompletedWorkout = ""
     @State private var habitPresets: [HabitPreset] = defaultPresets
     @State private var selectedTab = 0
@@ -313,7 +313,6 @@ struct ContentView: View {
                     onRecorded: presentPostWorkoutPrompt,
                     onShareToday: todayWorkoutPhoto == nil ? nil : { selectedLogDate = Date(); displayedMonth = Date(); selectedTab = 1 },
                     lastCompleted: lastCompletedWorkout.data(using: .utf8).flatMap { try? JSONDecoder().decode(HabitPreset.self, from: $0) },
-                    showNativeAd: bannerEligible && !subscriptionManager.isSubscribed && !isStoreScreenshotSession,
                     onViewRecords: { selectedTab = 1 },
                     onDiscardTogether: { togetherSessionStorage = ""; pendingWorkoutPhoto = nil },
                     onCustomize: { showingPochiProfileEditor = true },
@@ -397,6 +396,9 @@ struct ContentView: View {
             .tabItem { Label("設定", image: "pochi-tab-settings") }.tag(2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if showsBanner {
+            PochiBannerAd(canLoad: checkedEntitlements && didSelectInitialPresets)
+        }
         }
         .background(Color.cream)
         .onAppear {
@@ -445,22 +447,19 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refreshCurrentDate()
         }
-        .task(id: didSelectInitialPresets) {
-            let canPrepareAdsThisLaunch = didSelectInitialPresets && reviewActionCount > 0
+        .task {
             await subscriptionManager.start()
             isSubscribed = subscriptionManager.isSubscribed
             appGroupDefaults.set(isSubscribed, forKey: "isSubscribed")
-            // Let a new user complete their first workout before any ad setup.
-            // This task runs on launch/onboarding, so setup starts next launch.
-            guard !Task.isCancelled, canPrepareAdsThisLaunch, !isSubscribed,
-                  !isStoreScreenshotSession else { return }
+            checkedEntitlements = true
+        }
+        .task(id: checkedEntitlements && didSelectInitialPresets && showsBanner) {
+            guard checkedEntitlements, didSelectInitialPresets, showsBanner else { return }
             await AdPrivacyManager.shared.prepare()
-            // Let first-time users choose an exercise and meet Pochi before
-            // showing the optional ad-tracking prompt on a later launch.
-            if didSelectInitialPresets && reviewActionCount > 0 {
+            // Keep tracking authorization separate from initial banner setup.
+            if !Task.isCancelled && reviewActionCount > 0 {
                 await requestTrackingAuthorizationIfNeeded()
             }
-            bannerEligible = AdPrivacyManager.shared.canRequestAds
         }
         .onChange(of: subscriptionManager.isSubscribed) { newValue in
             isSubscribed = newValue
@@ -577,6 +576,10 @@ struct ContentView: View {
             endPoint: .bottomTrailing
         )
         .ignoresSafeArea()
+    }
+
+    private var showsBanner: Bool {
+        !isSubscribed && !subscriptionManager.isSubscribed && !isStoreScreenshotSession
     }
 
     private var isStoreScreenshotSession: Bool {
@@ -980,7 +983,6 @@ private struct PochiTodayCard: View {
     var onRecorded: () -> Void = {}
     var onShareToday: (() -> Void)? = nil
     var lastCompleted: HabitPreset? = nil
-    var showNativeAd = false
     var onViewRecords: () -> Void = {}
     var onDiscardTogether: () -> Void = {}
     let onCustomize: () -> Void
@@ -1046,7 +1048,6 @@ private struct PochiTodayCard: View {
                                 onQuickStart: { finished = false; onQuickStart($0) },
                                 strengthDays: strengthDays,
                                 lastCompleted: lastCompleted,
-                                showNativeAd: showNativeAd,
                                 onViewRecords: onViewRecords,
                                 onShare: onShareToday,
                                 onStart: { finished = false; onStartTogether($0) },

@@ -35,10 +35,10 @@ enum PochiWorkoutPoses {
         // The stretch after a nap, one hind leg trailing behind.
         case .hindHalf: return lowered(stand, breed, front: 1, rear: 0)
         case .hindBack: return hindReach(lowered(stand, breed, front: 1, rear: 0), breed, tall: true)
-        // A long, low step.
+        // A step: one forepaw comes up, then the body sinks over planted paws.
         case .stepReady: return lowered(stand, breed, front: 0, rear: 0)
-        case .stepOut: return frontReach(lowered(stand, breed, front: 1, rear: 1), breed)
-        case .stepLow: return frontReach(lowered(stand, breed, front: 3, rear: 3), breed)
+        case .stepOut: return pawLift(stand, breed, height: 0)
+        case .stepLow: return lowered(stand, breed, front: 3, rear: 1)
         default: return stand
         }
     }
@@ -87,7 +87,8 @@ enum PochiWorkoutPoses {
 
     private static func frontReach(_ body: [Pixel], _ breed: PochiBreed) -> [Pixel] {
         var result = body
-        stamp(["...XXXX", ".XXOOOO", "XWWOOOX", "XXXXXX."], breed == .shiba ? 2 : 5, 24, breed, on: &result)
+        // Only a paw's length past the chest; any longer looks stretched.
+        stamp(["..XXX", "XXOOO", "XWWOO", "XXXXX"], breed == .shiba ? 5 : 8, 24, breed, on: &result)
         return result
     }
 

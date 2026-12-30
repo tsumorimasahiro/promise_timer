@@ -1,0 +1,167 @@
+{
+  "version": "1.09",
+  "state": "PREPARE_FOR_SUBMISSION",
+  "locales": {
+    "ko": {
+      "metadata": true,
+      "iphone APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "iphone APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "otherGroups": 0
+    },
+    "zh-Hant": {
+      "metadata": true,
+      "iphone APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "iphone APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "otherGroups": 0
+    },
+    "zh-Hans": {
+      "metadata": true,
+      "iphone APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "iphone APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "otherGroups": 0
+    },
+    "ja": {
+      "metadata": true,
+      "iphone APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "iphone APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "otherGroups": 0
+    },
+    "en-US": {
+      "metadata": true,
+      "iphone APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "iphone APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_SCREENSHOT": [
+        6,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "ipad APP_PREVIEW": [
+        1,
+        true,
+        [
+          "ACTIVE"
+        ]
+      ],
+      "otherGroups": 0
+    }
+  },
+  "allMatch": true
+}

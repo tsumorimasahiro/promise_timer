@@ -106,7 +106,6 @@ struct WorkoutSelectionPanel: View {
     var onQuickStart: (HabitPreset) -> Void = { _ in }
     var strengthDays = 0
     var lastCompleted: HabitPreset? = nil
-    var showNativeAd = false
     var onViewRecords: () -> Void = {}
     var onShare: (() -> Void)? = nil
     let onStart: (HabitPreset) -> Void
@@ -187,7 +186,7 @@ struct WorkoutSelectionPanel: View {
                 PochiPrimaryButton(title: localizedText("この種目で始める"), isEnabled: selected != nil) {
                     if let selected { onQuickStart(selected) }
                 }
-                if !logs.isEmpty || showNativeAd {
+                if !logs.isEmpty {
                     let summary = WorkoutWeekSummary(logs: logs, now: Date(), calendar: localeAwareGregorianCalendar)
                     Button(action: onViewRecords) {
                         HStack {
@@ -197,7 +196,6 @@ struct WorkoutSelectionPanel: View {
                         }.font(pochiPixelFont(.subheadline)).padding(.vertical, 14)
                     }.buttonStyle(.plain)
                 }
-                if showNativeAd { PochiNativeAd() }
             }.padding(.bottom, 16)
         }.foregroundStyle(Color.cocoa)
             .onAppear(perform: restoreSelection)

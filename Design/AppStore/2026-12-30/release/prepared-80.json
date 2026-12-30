@@ -1,0 +1,39 @@
+{
+  "status": "PREPARED",
+  "appId": "6760613210",
+  "bundleId": "max.promise-timer",
+  "platform": "IOS",
+  "version": "1.09",
+  "versionId": "9867551d-5e8c-44b1-9928-35765c0cd4b6",
+  "build": "80",
+  "buildId": "9f80b066-7915-42b7-809f-6a13c71892d8",
+  "versionState": "PREPARE_FOR_SUBMISSION",
+  "releaseType": "AFTER_APPROVAL",
+  "metadataSHA256": "cb8d7f5060a3e174539fba3892e35354404ed34012f670a016bfed87ba1f7403",
+  "localeChanges": {
+    "en-US": [
+      "description",
+      "whatsNew"
+    ],
+    "ja": [
+      "description",
+      "keywords",
+      "whatsNew"
+    ],
+    "zh-Hant": [
+      "description",
+      "whatsNew"
+    ],
+    "ko": [
+      "description",
+      "whatsNew"
+    ],
+    "zh-Hans": [
+      "description",
+      "whatsNew"
+    ]
+  },
+  "keywordsUpdated": true,
+  "encryptionDeclarationMissing": false,
+  "submitted": false
+}

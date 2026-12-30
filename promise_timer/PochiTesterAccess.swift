@@ -4,7 +4,7 @@ import Foundation
 /// never opened. App Review also runs in the sandbox, so this must be off in
 /// any build sent to review: the reviewer has to see the real purchase.
 enum PochiTesterAccess {
-    static let enabled = true
+    static let enabled = false
     static let key = "testerUnlock"
 
     /// The signed environment decides; the receipt name is only used without it.

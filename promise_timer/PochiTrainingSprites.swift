@@ -73,6 +73,10 @@ enum PochiTrainingSprites {
                 if yy < 32 { result[yy*32+x] = original[y*32+x] }
             }
         }
+        // Both forepaws end on one row here; keep them from joining into one long paw.
+        if pose == PochiPose.plankBrace.rawValue, breed == .shiba {
+            for x in [10, 13] { result[27*32+x] = clear }
+        }
         // A light dumbbell-shaped dog toy is lifted with the mouth, never a
         // weight held by human-like hands. All four paws remain on the floor.
         if pose == PochiPose.toyLiftLow.rawValue || pose == PochiPose.toyLiftHigh.rawValue {

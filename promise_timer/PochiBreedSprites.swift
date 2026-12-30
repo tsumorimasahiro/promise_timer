@@ -181,8 +181,8 @@ enum PochiBreedSprites {
             ],x:10,y:16)
             if bow > 0 {
                 // Forelegs reach forward while the haunches stay up.
-                let arm = [".....XFFFFFFX","....XXFFFFFX.","..XXWWFFFFX..",".XWWWWFFXX...",".XWWWWWX.....","..XXXXX......"]
-                stamp(arm.map { $0.replacingOccurrences(of:"F",with:String(fur)) },x:4,y:22)
+                let arm = ["...XFFFFFFX","..XXFFFFFX.",".XXWFFFFX..","XWWWFFXX...","XWWWWX.....",".XXXX......"]
+                stamp(arm.map { $0.replacingOccurrences(of:"F",with:String(fur)) },x:6,y:22)
             } else {
                 leg(12-step,from:21)
                 rect(12-step,21,5,2,fur)

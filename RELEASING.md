@@ -4,7 +4,9 @@ Use the official App Store Connect API for future releases, as requested on 2026
 
 ## Latest App Review submission
 
-Version **1.08 (72)** was submitted on 2026-12-27 JST with six framed Japanese iPhone screenshots. Apple confirmed `WAITING_FOR_REVIEW`; release after approval remains automatic. It adds a review link in Settings, adjusts the review prompt timing, updates the Japanese name and keywords, and fixes truncated widget labels. Build 71 was replaced before submission. Receipts are in `Design/AppStore/2026-12-26/release/`. The app preview, iPad and other-language media were preserved. The previous submission, 1.07 (70), is recorded in `Design/AppStore/2026-11-18/release/`.
+Version **1.09 (80)** was submitted on 2026-12-30 JST. Apple confirmed `WAITING_FOR_REVIEW`; release after approval remains automatic. Seven rooms replace the growth stages, exercise movements are redrawn, and a banner replaces the native ad. All five languages have new iPhone and iPad 13-inch screenshots (six each) and one 22.5-second preview each. `PochiTesterAccess.enabled` is `false` in this build; locked rooms and breeds were confirmed in the simulator. Media, metadata and receipts are in `Design/AppStore/2026-12-30/` and its `release/` folder.
+
+The previous version, **1.08 (72)**, was submitted on 2026-12-27 JST with six framed Japanese iPhone screenshots. Apple confirmed `WAITING_FOR_REVIEW`; release after approval remains automatic. It adds a review link in Settings, adjusts the review prompt timing, updates the Japanese name and keywords, and fixes truncated widget labels. Build 71 was replaced before submission. Receipts are in `Design/AppStore/2026-12-26/release/`. The app preview, iPad and other-language media were preserved. The previous submission, 1.07 (70), is recorded in `Design/AppStore/2026-11-18/release/`.
 
 After a successful review submission, commit and normally push the matching app source, required release assets and safe receipts to the existing GitHub branch, then verify the remote commit. Exclude private credentials, build products and unrelated changes. This is the user’s standing release instruction; no additional confirmation is needed.
 
@@ -71,6 +73,8 @@ python3 scripts/app_store_media.py upload --execute --app-id 6760613210 --versio
 python3 scripts/app_store_connect.py --config .asc-private/config.json --version 1.06 --build 66 submit --prepared .build/asc-prepared.json --output .build/asc-submitted.json
 ```
 
+For a full five-language iPhone and iPad set, run `python3 scripts/store_media_set.py plan|upload VERSION ASSETS_DIR` after `prepare`. It swaps in four screenshots before the rest, because Apple counts old and new together against the limit of ten.
+
 The media script uses Apple's App Asset Library API and current device specifications. It verifies local files, waits for processing, and preserves iPad and untargeted placements. It journals asset IDs for resumable uploads; keep `.build/asc-media/` while a release is in progress. Only the 20-second App Store preview is submitted; the 12-second social video is not an App Store preview. The default upload variant is `video/appstore-ja-20s-upload.mp4` with `video/upload-manifest.json`; it adds a silent AAC track required by Apple's current specification while preserving the original video stream.
 
 If the exact build has a missing encryption declaration, review the source and dependencies before explicitly setting the answer. For 1.06 (66), no non-exempt encryption was introduced and the previous builds' `false` answer was verified and applied with:
@@ -93,7 +97,7 @@ The live API on 2026-11-11 returned placement state `ACTIVE`, while the publishe
 
 ## Owner-only TestFlight
 
-Latest delivered build: **1.08 (72)**. Apple confirmed `VALID` and owner-only `IN_BETA_TESTING` on 2026-12-27 (JST). Receipt: `Design/AppStore/2026-12-26/release/testflight-72.json`. Earlier build receipts remain in their review folders. The examples below retain the previous build 67 for historical context; use explicit current version/build arguments for each new upload and distribution.
+Latest delivered build: **1.09 (80)**. Apple confirmed `VALID` and owner-only `IN_BETA_TESTING` on 2026-12-30 (JST). Receipt: `Design/AppStore/2026-12-30/release/testflight-80.json`. Earlier build receipts remain in their review folders. The examples below retain the previous build 67 for historical context; use explicit current version/build arguments for each new upload and distribution.
 
 The signed 1.07 (67) archive contains the retention and purchase-preview changes.
 `testflight_owner.py` verifies this app and requires the sole App Store Connect user to be the account holder. It creates/reuses an internal `Owner only` group with no public link and no automatic distribution. Tester lookup is scoped to this app (Apple can return separate tester records for the same email across apps). It refuses other recipients rather than removing them.
@@ -115,6 +119,6 @@ Live API detail: `GET /v1/builds/{id}/betaGroups` is not supported. Read assigne
 
 ## Rooms and full unlock in TestFlight (1.09 and later)
 
-`PochiTesterAccess.enabled` is `true` in 1.09 (73) to (76): TestFlight opens every room and paid breed, while App Store copies stay locked. App Review also runs in the sandbox, so **do not select 1.09 (73) to (75) for review**. Set `enabled = false`, raise the build number and upload a separate build, then check that rooms and paid breeds are locked on it.
+`PochiTesterAccess.enabled` is `true` in 1.09 (73) to (79) and `false` in (80): TestFlight opens every room and paid breed, while App Store copies stay locked. App Review also runs in the sandbox, so **do not select 1.09 (73) to (79) for review**. Set `enabled = false`, raise the build number and upload a separate build, then check that rooms and paid breeds are locked on it.
 
 Pochi no longer grows muscles; seven rooms open instead, one per seven training days. Before a review submission, replace store images and text that promise growth. Run every source-level regression with `scripts/run_regressions.sh`.

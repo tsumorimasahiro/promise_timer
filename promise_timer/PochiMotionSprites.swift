@@ -285,7 +285,7 @@ enum PochiMotionSprites {
             if [20,21].contains(index) {
                 body.rect(5,23,10,7,clear)
                 body.rect(11,22,3,5,fur)
-                body.stamp([".......XX.",".....XXWWX","..XXXWWWWX",".XWWWWWWXX","..XXXXXX.."],x:3,y:23)
+                body.stamp([".....XX.","...XXWWX",".XXWWWWX","XWWWWXX.",".XXXXX.."],x:5,y:23)
                 body.rect(14,24,1,3,ink); body.rect(12,27,2,1,ink)
             }
             var f = Frame()

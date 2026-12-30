@@ -97,7 +97,7 @@ def load_files(args):
         for filename in args.screenshots.split(","):
             path = args.assets / locale / filename
             assets.append(make_file(path, locale, "APP_SCREENSHOT", png_metadata(path)))
-    if not args.skip_preview and "ja" in args.locales.split(","):
+    if not args.skip_preview and args.preview_locale in args.locales.split(","):
         path = args.preview or args.assets / "video/appstore-ja-20s-upload.mp4"
         manifest_name = "upload-manifest.json" if path.name == "appstore-ja-20s-upload.mp4" else "render-manifest.json"
         manifest = json.loads((args.video_manifest or path.parent / manifest_name).read_text())
@@ -115,7 +115,7 @@ def load_files(args):
         h, m, s, frame = map(int, parts.groups())
         if m >= 60 or s >= 60 or frame >= round(metadata["fps"]) or h * 3600 + m * 60 + s + frame / metadata["fps"] >= metadata["duration"]:
             raise MediaError("Poster timecode falls outside the preview.")
-        asset = make_file(path, "ja", "APP_PREVIEW", metadata)
+        asset = make_file(path, args.preview_locale, "APP_PREVIEW", metadata)
         asset["poster_timecode"] = args.poster_timecode
         # A different poster must not mutate a reused video in another version.
         asset["reference_name"] += ":" + args.poster_timecode.replace(":", "")
@@ -172,8 +172,8 @@ def discover(client, args, assets):
     locale_ids = {a["locale"]: unique([loc for loc in localizations if loc["attributes"].get("locale") == a["locale"]], f"{a['locale']} localization")["id"] for a in assets}
     library = client.request("GET", f"/v1/apps/{args.app_id}/assetLibrary")["data"]
     catalog = unique(client.paginate("/v1/appAssetLibraryRefData", {"filter[features]": "APP_STORE_VERSIONS"}), "asset reference catalog")["attributes"]
-    groups = [g for g in catalog["placementProfileGroups"] if g.get("platform") == "IPHONE_APP_STORE" and g.get("displayClassId") == args.display_class]
-    group = unique(groups, f"iPhone placement group for {args.display_class}")["placementProfileGroupId"]
+    groups = [g for g in catalog["placementProfileGroups"] if g.get("platform") in ("IPHONE_APP_STORE", "IPAD_APP_STORE") and g.get("displayClassId") == args.display_class]
+    group = unique(groups, f"placement group for {args.display_class}")["placementProfileGroupId"]
     feature = unique([f for f in catalog["features"] if f["featureId"] == "APP_STORE_VERSIONS"], "App Store version feature")
     limits = {}
     for asset in assets:
@@ -566,6 +566,7 @@ def parser():
     result.add_argument("--locales", default=",".join(LOCALES))
     result.add_argument("--screenshots", default=",".join(SCREENSHOTS), help="Comma-separated screenshot filenames in each locale folder, in display order")
     result.add_argument("--preview", type=Path)
+    result.add_argument("--preview-locale", choices=LOCALES, default="ja", help="Locale that receives --preview; run once per locale for localized previews")
     result.add_argument("--video-manifest", type=Path, help="Inspected render-manifest.json containing the preview's SHA-256 and metadata")
     result.add_argument("--poster-timecode", default="00:00:03:00")
     result.add_argument("--skip-preview", action="store_true", help="Leave every existing app preview unchanged")
